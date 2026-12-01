@@ -24,7 +24,8 @@
     </div>
 
     <nav class="tabs" aria-label="Versuchsbereich">
-      <button type="button" class="tab" data-mode="rest" aria-pressed="true" aria-controls="rest-controls">Ruhepotenzial</button>
+      <button type="button" class="tab" data-mode="distribution" aria-pressed="true" aria-controls="distribution-controls">Ionenverteilung</button>
+      <button type="button" class="tab" data-mode="rest" aria-pressed="false" aria-controls="rest-controls">Ruhepotenzial</button>
       <button type="button" class="tab" data-mode="spike" aria-pressed="false" aria-controls="spike-controls">Aktionspotenzial</button>
     </nav>
 
@@ -33,9 +34,9 @@
         <header class="membrane-head">
           <div>
             <h2 id="membrane-heading">An der Membran</h2>
-            <p id="membrane-caption">Leckkanäle und Ionenverteilung</p>
+            <p id="membrane-caption">Positive und negative Ionen</p>
           </div>
-          <div class="meter" aria-label="Aktuelles Membranpotenzial"><strong id="voltage">−68,6</strong><span>mV</span></div>
+          <div class="meter" aria-label="Aktuelles Membranpotenzial"><strong id="voltage">0,0</strong><span>mV</span></div>
         </header>
         <div class="membrane-view">
           <canvas id="membrane" role="img" aria-label="Schematische Zellmembran mit Ionen und Kanälen. Die Ionenströme stehen unter der Abbildung."></canvas>
@@ -45,6 +46,10 @@
         <div class="legend">
           <span><i class="ion sodium"></i> Natrium <b>Na⁺</b></span>
           <span><i class="ion potassium"></i> Kalium <b>K⁺</b></span>
+          <div id="negative-legend" class="negative-legend">
+            <span><i class="ion chloride"></i> Chlorid <b>Cl⁻</b></span>
+            <span><i class="ion anions"></i> Weitere Anionen <b>A⁻</b></span>
+          </div>
           <div class="motion-controls">
             <label class="motion-option"><input id="motion" type="checkbox" checked> Ionen animieren</label>
             <button type="button" class="speed-toggle" id="slow" aria-pressed="false"
@@ -58,7 +63,22 @@
           <h2 id="controls-heading">Versuch einstellen</h2>
           <button type="button" class="quiet" id="reset">Zurücksetzen</button>
         </div>
-        <div id="rest-controls">
+        <div id="distribution-controls">
+          <p class="intro-text">Vergleiche die Ionenverteilung. Öffne dann die K⁺-Kanäle. In diesem Versuch ist die Membran nur für K⁺ durchlässig.</p>
+          <table class="concentrations">
+            <caption>Ausgangsverteilung in mmol/l</caption>
+            <thead><tr><th scope="col">Ion</th><th scope="col">Außen</th><th scope="col">Innen</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Na⁺</th><td>145</td><td>15</td></tr>
+              <tr><th scope="row">K⁺</th><td>5</td><td>140</td></tr>
+              <tr><th scope="row">Cl⁻</th><td>120</td><td>10</td></tr>
+              <tr><th scope="row">A⁻</th><td>30</td><td>145</td></tr>
+            </tbody>
+          </table>
+          <p class="hint">A⁻ steht für weitere negative Ladungen, innen vor allem an organischen Molekülen. Die Werte sind Modellwerte.</p>
+          <button type="button" class="primary" id="open-potassium">K⁺-Kanäle öffnen</button>
+        </div>
+        <div id="rest-controls" hidden>
           <div class="setting">
             <label for="outside-k">Kalium außen <output id="outside-k-value" for="outside-k">5 mmol/l</output></label>
             <input id="outside-k" type="range" min="2" max="40" step="1" value="5">
@@ -106,7 +126,7 @@
       <section class="card chart" aria-labelledby="chart-heading">
         <header class="chart-head">
           <div><h2 id="chart-heading">Membranpotenzial</h2><p>Spannung innen gegenüber außen</p></div>
-          <span id="phase" class="phase" aria-live="polite">Ruhezustand</span>
+          <span id="phase" class="phase" aria-live="polite">Ausgangsverteilung</span>
         </header>
         <canvas id="trace" role="img" aria-label="Kurve des Membranpotenzials in Millivolt über der Zeit in Millisekunden."></canvas>
         <div id="playback" class="playback" hidden>
@@ -114,12 +134,21 @@
           <input id="scrub" type="range" min="0" max="40" step=".1" value="0" aria-label="Zeitpunkt der Messung" disabled>
           <output id="scrub-value" for="scrub">0,0 ms</output>
         </div>
-        <p id="measurement" class="measurement">Ruhewert <strong>−68,6 mV</strong></p>
+        <p id="measurement" class="measurement">Zu Beginn sind beide Seiten elektrisch neutral.</p>
       </section>
 
       <section class="card investigate" aria-labelledby="investigate-heading">
         <h2 id="investigate-heading">Erkundungsauftrag</h2>
-        <div id="rest-investigate">
+        <div id="distribution-investigate">
+          <p>Wohin wandert K⁺ nach dem Öffnen zuerst netto? Verfolge die <strong>Plus- und Minuszeichen an der Membran</strong> und die Potenzialkurve.</p>
+          <details>
+            <summary>Erklärung anzeigen</summary>
+            <p>Zu Beginn sind innen und außen die positiven und negativen Ladungen jeweils ausgeglichen. Nach dem Öffnen diffundiert K⁺ zunächst netto nach außen. So fehlt innen direkt an der Membran positive Ladung, und die Innenseite wird gegenüber außen negativ.</p>
+            <p>Die negative Innenseite zieht K⁺ nach innen. Im K⁺-Gleichgewicht gleichen sich Konzentrationsgefälle und elektrische Anziehung aus. Die Ionen bewegen sich weiter in beide Richtungen, der Nettostrom ist null.</p>
+            <p>Nur sehr wenige Ionen müssen dafür die Membran passieren. Abseits der Membran bleibt die Flüssigkeit auf beiden Seiten nahezu elektrisch neutral.</p>
+          </details>
+        </div>
+        <div id="rest-investigate" hidden>
           <p>Stelle <strong>Kalium außen</strong> erst auf 5, dann auf 20 mmol/l. Wie verändert sich das Ruhepotenzial?</p>
           <p>Stelle den Ausgangswert wieder her und setze die <strong>Na⁺-Durchlässigkeit auf 0 %</strong>. In welche Richtung verschiebt sich das Potenzial?</p>
           <details><summary>Erklärung anzeigen</summary><p>Mehr K⁺ außen verringert sein Konzentrationsgefälle. Das Ruhepotenzial wird weniger negativ. Bei 0 % Na⁺-Durchlässigkeit entspricht es im Modell dem K⁺-Gleichgewichtspotenzial.</p></details>
@@ -135,13 +164,16 @@
     <section class="card readings" aria-labelledby="readings-heading">
       <h2 id="readings-heading">Ionenströme am gewählten Zeitpunkt</h2>
       <div>
-        <div><i class="ion sodium"></i><b>Na⁺</b><span id="na-flow">Netto nach innen</span></div>
-        <div><i class="ion potassium"></i><b>K⁺</b><span id="k-flow">Netto nach außen</span></div>
+        <div><i class="ion sodium"></i><b>Na⁺</b><span id="na-flow">Kein Durchtritt im Modell</span></div>
+        <div><i class="ion potassium"></i><b>K⁺</b><span id="k-flow">Kanäle geschlossen</span></div>
+        <div class="distribution-flow"><i class="ion chloride"></i><b>Cl⁻</b><span>Kein Durchtritt im Modell</span></div>
+        <div class="distribution-flow"><i class="ion anions"></i><b>A⁻</b><span>Kein Durchtritt im Modell</span></div>
       </div>
     </section>
 
     <details class="model" id="modell">
       <summary>Modell und Quellen</summary>
+      <p><strong>Ionenverteilung.</strong> Das Experiment startet bei 0 mV und lässt nach dem Öffnen nur K⁺ passieren. Es nähert sich dem berechneten K⁺-Gleichgewichtspotenzial mit einer festen Zeitkonstante. A⁻ ist eine Sammelbezeichnung, die im Modell in einwertige negative Ionen umgerechnet ist. Die Ladungstrennung an der Membran ist zur besseren Sicht vergrößert. <a href="https://doi.org/10.1113/jphysiol.1949.sp004310">Hodgkin und Katz (1949)</a></p>
       <p><strong>Ruhepotenzial.</strong> Die Goldman-Hodgkin-Katz-Gleichung berechnet hier das Potenzial aus den Konzentrationen und Durchlässigkeiten für Na⁺ und K⁺. Chlorid ist ausgeblendet. Die Ionenverteilung bleibt bei jeder Einstellung konstant. In lebenden Zellen erhält die Natrium-Kalium-Pumpe die Konzentrationsgradienten langfristig. Die Kurve nähert sich dem berechneten Wert mit einer festgelegten Zeitkonstante. <a href="https://doi.org/10.1113/jphysiol.1949.sp004310">Hodgkin und Katz (1949)</a></p>
       <p><strong>Aktionspotenzial.</strong> Der Versuch berechnet einen einzelnen Membranabschnitt nach dem Hodgkin-Huxley-Modell des Tintenfisch-Riesenaxons. Die Leitfähigkeiten ändern sich mit Spannung und Zeit. Die Kanalblockaden sind idealisiert. Die K⁺-Blockade senkt die maximale spannungsabhängige K⁺-Leitfähigkeit um 25 %. Die Einstellungen zum Ruhepotenzial gelten nur in diesem Versuchsbereich. <a href="https://doi.org/10.1113/jphysiol.1952.sp004764">Hodgkin und Huxley (1952)</a></p>
       <p><strong>Darstellung.</strong> Die Ionen und Kanäle sind schematisch gezeichnet. Die animierten Teilchen zeigen die Richtung und grobe Stärke des Nettostroms. Die Reizstärke ist im Modell die Stärke eines für eine Millisekunde eingespritzten Stroms.</p>

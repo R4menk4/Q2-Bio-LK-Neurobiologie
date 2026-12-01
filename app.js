@@ -14,7 +14,18 @@
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const restingValue = NeuralModel.restTarget(defaults.outsideK, defaults.leakNa);
 
-  let mode = "rest";
+  const captions = {
+    distribution: "Positive und negative Ionen",
+    rest: "Leckkanäle und Ionenverteilung",
+    spike: "Spannungsabhängige Ionenkanäle",
+  };
+  const chargeTrace = NeuralModel.restTrace(0, defaults.outsideK, 0);
+  const closedTrace = {
+    ...chargeTrace, samples: [{ t: 0, v: 0, sodium: 0, potassium: 0, potassiumOpen: 0 }],
+  };
+
+  let mode = "distribution";
+  let distribution = { run: closedTrace, elapsed: 0 };
   let slow = false;
   let motionClock = 0;
   let rest = {
@@ -82,15 +93,30 @@
     if (mode === "spike") spike.running = false;
     mode = next;
     for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.mode === mode));
-    const showSpike = mode === "spike";
-    for (const id of ["rest-controls", "rest-investigate"]) ui(id).hidden = showSpike;
-    for (const id of ["spike-controls", "spike-investigate", "playback"]) ui(id).hidden = !showSpike;
-    display("membrane-caption", showSpike ? "Spannungsabhängige Ionenkanäle" : "Leckkanäle und Ionenverteilung");
+    for (const name of Object.keys(captions)) {
+      ui(name + "-controls").hidden = name !== mode;
+      ui(name + "-investigate").hidden = name !== mode;
+    }
+    const showDistribution = mode === "distribution";
+    ui("negative-legend").hidden = !showDistribution;
+    for (const field of document.querySelectorAll(".distribution-flow")) field.hidden = !showDistribution;
+    ui("playback").hidden = mode !== "spike";
+    display("membrane-caption", captions[mode]);
     draw();
   }
 
+  function openPotassium() {
+    distribution = { run: chargeTrace, elapsed: reduceMotion.matches ? chargeTrace.duration : 0 };
+    ui("open-potassium").disabled = true;
+    display("open-potassium", "K⁺-Kanäle geöffnet");
+  }
+
   function reset() {
-    if (mode === "rest") {
+    if (mode === "distribution") {
+      distribution = { run: closedTrace, elapsed: 0 };
+      ui("open-potassium").disabled = false;
+      display("open-potassium", "K⁺-Kanäle öffnen");
+    } else if (mode === "rest") {
       ui("outside-k").value = defaults.outsideK;
       ui("leak-na").value = defaults.leakNa;
       rest.run = NeuralModel.restTrace(restingValue, defaults.outsideK, defaults.leakNa);
@@ -114,6 +140,10 @@
   }
 
   function phaseFor(sample) {
+    if (mode === "distribution") {
+      if (!sample.potassiumOpen) return "Ausgangsverteilung";
+      return distribution.elapsed >= chargeTrace.duration ? "K⁺-Gleichgewicht" : "Ladungstrennung";
+    }
     if (mode === "rest") return Math.abs(sample.v - rest.run.target) < .25 ? "Ruhezustand" : "Potenzial verändert sich";
     if (!spike.started) return "Bereit";
     const { baseline, peaks, duration } = spike.run;
@@ -129,6 +159,18 @@
   function updateReadings(sample) {
     display("voltage", decimal(sample.v));
     display("phase", phaseFor(sample));
+    if (mode === "distribution") {
+      display("na-flow", "Kein Durchtritt im Modell");
+      display("k-flow", sample.potassiumOpen ? flow(sample.potassium, .25) : "Kanäle geschlossen");
+      let description = "Zu Beginn sind beide Seiten elektrisch neutral.";
+      if (sample.potassiumOpen) {
+        description = distribution.elapsed >= chargeTrace.duration
+          ? "Konzentrationsgefälle und elektrische Anziehung gleichen sich aus."
+          : "Die Innenseite der Membran wird gegenüber außen negativ.";
+      }
+      display("measurement", description);
+      return;
+    }
     const restMode = mode === "rest";
     display("na-flow", flow(sample.sodium, restMode ? .25 : 3));
     display("k-flow", flow(sample.potassium, restMode ? .25 : 3));
@@ -156,7 +198,7 @@
   }
 
   function draw() {
-    const visible = mode === "rest" ? rest : spike;
+    const visible = { distribution, rest, spike }[mode];
     const sample = NeuralModel.sampleAt(visible.run, visible.elapsed);
     NeuralVisuals.membrane(ui("membrane"), sample, {
       mode,
@@ -177,6 +219,7 @@
     event.currentTarget.setAttribute("aria-pressed", String(slow));
   });
   ui("reset").addEventListener("click", reset);
+  ui("open-potassium").addEventListener("click", openPotassium);
   ui("stimulate").addEventListener("click", startSpike);
   ui("play").addEventListener("click", () => {
     if (spike.running) {
@@ -201,10 +244,14 @@
     if (delta >= 26) {
       previous = now;
       const step = Math.min(delta, 80) * (slow ? .25 : 1);
-      if (ui("motion").checked && (mode === "rest" || !spike.started || spike.running)) {
+      if (ui("motion").checked && (mode !== "spike" || !spike.started || spike.running)) {
         motionClock += step / 1000;
       }
-      if (mode === "rest") {
+      if (mode === "distribution") {
+        if (distribution.run === chargeTrace) {
+          distribution.elapsed = Math.min(chargeTrace.duration, distribution.elapsed + step / 150);
+        }
+      } else if (mode === "rest") {
         rest.elapsed = Math.min(rest.run.duration, rest.elapsed + step / 47);
       } else if (spike.running) {
         spike.elapsed = Math.min(spike.run.duration, spike.elapsed + step / 103);

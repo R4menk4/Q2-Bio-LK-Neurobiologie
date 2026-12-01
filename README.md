@@ -4,9 +4,10 @@ Interaktive Simulation für den Biologie-LK Q2 nach der Einstiegsdoppelstunde zu
 
 ## Erkundungen
 
+- **Ionenverteilung.** Na⁺, K⁺, Cl⁻ und weitere Anionen innen und außen vergleichen. K⁺-Kanäle öffnen und verfolgen, wie ein negatives Potenzial durch Ladungstrennung an der Membran entsteht.
 - **Ruhepotenzial.** K⁺-Konzentration außen und relative Na⁺-Durchlässigkeit ändern. Ionenströme und Membranpotenzial vergleichen.
 - **Aktionspotenzial.** Einen Strompuls unterschiedlicher Stärke auslösen, einen zweiten Puls mit variablem Abstand setzen und Kanalblockaden untersuchen. Nach dem Lauf lässt sich die Darstellung entlang der gemessenen Kurve zurückspulen.
-- Beide Ansichten enthalten kurze Arbeitsaufträge mit einer aufklappbaren Erklärung.
+- Die Versuchsbereiche enthalten kurze Arbeitsaufträge mit einer aufklappbaren Erklärung.
 
 Die interaktive Veränderung einzelner Parameter ist von [PhET Transport an Membranen](https://phet.colorado.edu/de/simulations/membrane-transport) und vom vorhandenen Lotka-Volterra-Lernprogramm des Kurses angeregt. Darstellung und Aufgaben sind für diese Einheit entwickelt.
 

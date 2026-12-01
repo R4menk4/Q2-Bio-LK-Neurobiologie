@@ -1,7 +1,7 @@
 "use strict";
 
 const NeuralVisuals = (() => {
-  const palette = { sodium: "#ffba78", potassium: "#74dfd1" };
+  const palette = { sodium: "#ffba78", potassium: "#74dfd1", chloride: "#d9b8ff", anions: "#b6d2fb" };
   const TAU = Math.PI * 2;
 
   function surface(canvas) {
@@ -37,8 +37,10 @@ const NeuralVisuals = (() => {
   function ion(ctx, x, y, radius, type, alpha = 1) {
     ctx.fillStyle = palette[type];
     ctx.globalAlpha = alpha;
-    if (type === "sodium") {
+    if (type === "sodium" || type === "chloride") {
       circle(ctx, x, y, radius);
+    } else if (type === "anions") {
+      ctx.fillRect(x - radius * .9, y - radius * .9, radius * 1.8, radius * 1.8);
     } else {
       ctx.beginPath();
       ctx.moveTo(x, y - radius * 1.17);
@@ -47,6 +49,11 @@ const NeuralVisuals = (() => {
       ctx.lineTo(x - radius * 1.03, y);
       ctx.closePath();
       ctx.fill();
+    }
+    if (type === "chloride" || type === "anions") {
+      ctx.strokeStyle = "#182c46";
+      ctx.lineWidth = 1.3;
+      line(ctx, x - radius * .55, y, x + radius * .55, y);
     }
     ctx.globalAlpha = 1;
   }
@@ -63,13 +70,49 @@ const NeuralVisuals = (() => {
     outerK: positions(22, 16), innerK: positions(37, 23),
   };
 
-  function drawParticles(ctx, points, count, type, width, top, bottom, clock) {
+  function drawParticles(ctx, points, count, type, width, top, bottom, clock, fullCount = false) {
     const roomy = width > 540;
-    for (const [px, py, seed] of points.slice(0, Math.round(count * (roomy ? 1 : .63)))) {
+    for (const [px, py, seed] of points.slice(0, Math.round(count * (roomy || fullCount ? 1 : .63)))) {
       const x = 20 + px * (width - 40) + Math.sin(clock * .9 + seed) * 5;
       const y = top + py * (bottom - top) + Math.cos(clock * 1.1 + seed) * 3;
       ion(ctx, x, y, roomy ? 3.8 : 3.2, type, .56 + (Math.sin(seed) + 1) * .14);
     }
+  }
+
+  const distributionParticles = [
+    { points: positions(56, 71), counts: { sodium: 27, potassium: 1, chloride: 22, anions: 6 } },
+    { points: positions(56, 163), counts: { sodium: 3, potassium: 25, chloride: 2, anions: 26 } },
+  ];
+
+  function drawDistribution(ctx, width, height, middle, clock) {
+    const bounds = [[12, middle - 42], [middle + 44, height - 12]];
+    for (const [region, { points, counts }] of distributionParticles.entries()) {
+      let start = 0;
+      const [top, bottom] = bounds[region];
+      for (const [ionType, count] of Object.entries(counts)) {
+        drawParticles(ctx, points.slice(start, start + count), count, ionType, width, top, bottom, clock, true);
+        start += count;
+      }
+    }
+  }
+
+  function drawSurfaceCharges(ctx, width, middle, voltage) {
+    const strength = Math.min(1, Math.abs(voltage) / 85);
+    if (strength < .04) return;
+    ctx.save();
+    ctx.globalAlpha = strength;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "700 17px Segoe UI, sans-serif";
+    for (const fraction of [.14, .22, .30, .38, .62, .70, .78, .86]) {
+      const x = width * fraction;
+      if (Math.abs(x - width / 2) < 36) continue;
+      ctx.fillStyle = "#ffd79f";
+      ctx.fillText("+", x, middle - 34);
+      ctx.fillStyle = "#e3d3ff";
+      ctx.fillText("−", x, middle + 34);
+    }
+    ctx.restore();
   }
 
   function bilayer(ctx, width, middle) {
@@ -165,6 +208,14 @@ const NeuralVisuals = (() => {
     shade.addColorStop(1, "#173d3a");
     ctx.fillStyle = shade;
     ctx.fillRect(0, 0, width, height);
+    if (mode === "distribution") {
+      drawDistribution(ctx, width, height, middle, clock);
+      bilayer(ctx, width, middle);
+      drawSurfaceCharges(ctx, width, middle, sample.v);
+      channel(ctx, width / 2, middle, "K⁺-Kanal", "potassium", sample.potassiumOpen, sample.potassium,
+        { clock, fluxScale: 100 });
+      return;
+    }
     drawParticles(ctx, scatters.outerNa, 36, "sodium", width, 14, middle - 34, clock);
     drawParticles(ctx, scatters.outerK, mode === "rest" ? 3 + outsideK * .41 : 5, "potassium", width, 12, middle - 36, clock);
     drawParticles(ctx, scatters.innerNa, 6, "sodium", width, middle + 39, height - 12, clock);
@@ -189,8 +240,13 @@ const NeuralVisuals = (() => {
     const { ctx, width, height } = area;
     const rest = mode === "rest";
     const margin = { left: 44, right: 12, top: 21, bottom: 32 };
-    const min = rest ? -120 : -90;
-    const max = rest ? -15 : 50;
+    const min = { distribution: -100, rest: -120, spike: -90 }[mode];
+    const max = { distribution: 10, rest: -15, spike: 50 }[mode];
+    const ticks = {
+      distribution: [-100, -80, -60, -40, -20, 0],
+      rest: [-120, -100, -80, -60, -40, -20],
+      spike: [-80, -60, -40, -20, 0, 20, 40],
+    }[mode];
     const x = t => margin.left + t / run.duration * (width - margin.left - margin.right);
     const y = v => margin.top + (max - v) / (max - min) * (height - margin.top - margin.bottom);
     const floor = height - margin.bottom;
@@ -199,7 +255,7 @@ const NeuralVisuals = (() => {
     ctx.lineWidth = 1;
     ctx.fillStyle = "#4a6361";
     ctx.fillText("mV", 8, 12);
-    for (const v of (rest ? [-120, -100, -80, -60, -40, -20] : [-80, -60, -40, -20, 0, 20, 40])) {
+    for (const v of ticks) {
       ctx.textAlign = "right";
       ctx.fillText(String(v).replace("-", "−"), margin.left - 7, y(v) + 4);
       ctx.strokeStyle = v === 0 ? "#a2b9ae" : "#e2eae6";
@@ -243,7 +299,7 @@ const NeuralVisuals = (() => {
       ctx.lineTo(x(sample.t), y(sample.v));
     }
     ctx.stroke();
-    if (!rest && elapsed < run.duration) {
+    if (mode === "spike" && elapsed < run.duration) {
       ctx.strokeStyle = "#749d91";
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 3]);
@@ -257,5 +313,3 @@ const NeuralVisuals = (() => {
 
   return { membrane, trace };
 })();
-
-
