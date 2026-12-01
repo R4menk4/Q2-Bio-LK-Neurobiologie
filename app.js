@@ -15,6 +15,8 @@
   const restingValue = NeuralModel.restTarget(defaults.outsideK, defaults.leakNa);
 
   let mode = "rest";
+  let slow = false;
+  let motionClock = 0;
   let rest = {
     run: NeuralModel.restTrace(restingValue, defaults.outsideK, defaults.leakNa),
     elapsed: 30,
@@ -84,7 +86,7 @@
     for (const id of ["rest-controls", "rest-investigate"]) ui(id).hidden = showSpike;
     for (const id of ["spike-controls", "spike-investigate", "playback"]) ui(id).hidden = !showSpike;
     display("membrane-caption", showSpike ? "Spannungsabhängige Ionenkanäle" : "Leckkanäle und Ionenverteilung");
-    draw(0);
+    draw();
   }
 
   function reset() {
@@ -153,14 +155,13 @@
     }
   }
 
-  function draw(clock) {
+  function draw() {
     const visible = mode === "rest" ? rest : spike;
     const sample = NeuralModel.sampleAt(visible.run, visible.elapsed);
-    const moving = ui("motion").checked && !(mode === "spike" && spike.started && !spike.running);
     NeuralVisuals.membrane(ui("membrane"), sample, {
       mode,
       outsideK: Number(ui("outside-k").value),
-      clock: moving ? clock : 0,
+      clock: ui("motion").checked ? motionClock : 0,
       block: spike.settings.block,
     });
     NeuralVisuals.trace(ui("trace"), visible.run, visible.elapsed, mode, mode === "spike" && spike.revealed);
@@ -171,6 +172,10 @@
   for (const id of ["outside-k", "leak-na"]) ui(id).addEventListener("input", changeRest);
   for (const id of ["strength", "interval"]) ui(id).addEventListener("input", changeSpikeSettings);
   for (const id of ["second", "block"]) ui(id).addEventListener("change", changeSpikeSettings);
+  ui("slow").addEventListener("click", event => {
+    slow = !slow;
+    event.currentTarget.setAttribute("aria-pressed", String(slow));
+  });
   ui("reset").addEventListener("click", reset);
   ui("stimulate").addEventListener("click", startSpike);
   ui("play").addEventListener("click", () => {
@@ -195,7 +200,10 @@
     const delta = now - previous;
     if (delta >= 26) {
       previous = now;
-      const step = Math.min(delta, 80);
+      const step = Math.min(delta, 80) * (slow ? .25 : 1);
+      if (ui("motion").checked && (mode === "rest" || !spike.started || spike.running)) {
+        motionClock += step / 1000;
+      }
       if (mode === "rest") {
         rest.elapsed = Math.min(rest.run.duration, rest.elapsed + step / 47);
       } else if (spike.running) {
@@ -205,11 +213,11 @@
           spike.revealed = true;
         }
       }
-      draw(now / 1000);
+      draw();
     }
     requestAnimationFrame(animate);
   }
 
-  draw(0);
+  draw();
   requestAnimationFrame(animate);
 })();

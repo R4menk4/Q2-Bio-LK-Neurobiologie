@@ -45,7 +45,11 @@
         <div class="legend">
           <span><i class="ion sodium"></i> Natrium <b>Na⁺</b></span>
           <span><i class="ion potassium"></i> Kalium <b>K⁺</b></span>
-          <label class="motion-option"><input id="motion" type="checkbox" checked> Ionen animieren</label>
+          <div class="motion-controls">
+            <label class="motion-option"><input id="motion" type="checkbox" checked> Ionen animieren</label>
+            <button type="button" class="speed-toggle" id="slow" aria-pressed="false"
+              title="Ionenanimation und Kurvenverlauf auf ein Viertel der Geschwindigkeit verlangsamen">Langsamer</button>
+          </div>
         </div>
       </section>
 
@@ -147,4 +151,3 @@
   <noscript>Für die Simulation muss JavaScript im Browser aktiviert sein.</noscript>
 </body>
 </html>
-
