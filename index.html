@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Die elektrische Nervenzelle</title>
+  <meta name="description" content="Eine interaktive Simulation von Ruhepotenzial und Aktionspotenzial für den Biologie-Leistungskurs.">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="model.js"></script>
+  <script defer src="visuals.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap top-line">
+      <div class="course"><span class="mark" aria-hidden="true">∿</span><span>Neurobiologie <span class="course-divider">/</span> Biologie LK Q2</span></div>
+      <a class="model-link" href="#modell">Modell und Quellen</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="hero">
+      <h1>Die elektrische Nervenzelle</h1>
+      <p>Verändere die Bedingungen an der Membran und beobachte, wie sich die Spannung entwickelt.</p>
+    </div>
+
+    <nav class="tabs" aria-label="Versuchsbereich">
+      <button type="button" class="tab" data-mode="rest" aria-pressed="true" aria-controls="rest-controls">Ruhepotenzial</button>
+      <button type="button" class="tab" data-mode="spike" aria-pressed="false" aria-controls="spike-controls">Aktionspotenzial</button>
+    </nav>
+
+    <div class="workspace">
+      <section class="card membrane" aria-labelledby="membrane-heading">
+        <header class="membrane-head">
+          <div>
+            <h2 id="membrane-heading">An der Membran</h2>
+            <p id="membrane-caption">Leckkanäle und Ionenverteilung</p>
+          </div>
+          <div class="meter" aria-label="Aktuelles Membranpotenzial"><strong id="voltage">−68,6</strong><span>mV</span></div>
+        </header>
+        <div class="membrane-view">
+          <canvas id="membrane" role="img" aria-label="Schematische Zellmembran mit Ionen und Kanälen. Die Ionenströme stehen unter der Abbildung."></canvas>
+          <span class="compartment outside">Außen</span>
+          <span class="compartment inside">Innen</span>
+        </div>
+        <div class="legend">
+          <span><i class="ion sodium"></i> Natrium <b>Na⁺</b></span>
+          <span><i class="ion potassium"></i> Kalium <b>K⁺</b></span>
+          <label class="motion-option"><input id="motion" type="checkbox" checked> Ionen animieren</label>
+        </div>
+      </section>
+
+      <section class="card controls" aria-labelledby="controls-heading">
+        <div class="section-top">
+          <h2 id="controls-heading">Versuch einstellen</h2>
+          <button type="button" class="quiet" id="reset">Zurücksetzen</button>
+        </div>
+        <div id="rest-controls">
+          <div class="setting">
+            <label for="outside-k">Kalium außen <output id="outside-k-value" for="outside-k">5 mmol/l</output></label>
+            <input id="outside-k" type="range" min="2" max="40" step="1" value="5">
+            <div class="endpoints"><span>2 mmol/l</span><span>40 mmol/l</span></div>
+          </div>
+          <div class="setting">
+            <label for="leak-na">Na⁺-Durchlässigkeit <output id="leak-na-value" for="leak-na">4 %</output></label>
+            <input id="leak-na" type="range" min="0" max="20" step="1" value="4" aria-describedby="leak-hint">
+            <div class="endpoints"><span>0 %</span><span>20 %</span></div>
+            <p id="leak-hint" class="hint">Im Verhältnis zur K⁺-Durchlässigkeit.</p>
+          </div>
+          <table class="concentrations">
+            <caption>Ionenkonzentrationen in mmol/l</caption>
+            <thead><tr><th scope="col">Ion</th><th scope="col">Außen</th><th scope="col">Innen</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Na⁺</th><td>145</td><td>15</td></tr>
+              <tr><th scope="row">K⁺</th><td id="table-k">5</td><td>140</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="spike-controls" hidden>
+          <div class="setting">
+            <label for="strength">Reizstärke <output id="strength-value" for="strength">16 µA/cm²</output></label>
+            <input id="strength" type="range" min="0" max="35" step="1" value="16">
+            <div class="endpoints"><span>0 µA/cm²</span><span>35 µA/cm²</span></div>
+          </div>
+          <div class="setting">
+            <label for="block">Kanalblockade</label>
+            <select id="block">
+              <option value="none">Keine</option>
+              <option value="na">Spannungsabhängige Na⁺-Kanäle</option>
+              <option value="k">Spannungsabhängige K⁺-Kanäle (teilweise)</option>
+            </select>
+          </div>
+          <label class="check-row"><input id="second" type="checkbox"> Zweiten Reiz setzen</label>
+          <div class="setting interval" id="interval-wrap" hidden>
+            <label for="interval">Abstand der Reize <output id="interval-value" for="interval">5 ms</output></label>
+            <input id="interval" type="range" min="2" max="20" step="1" value="5">
+            <div class="endpoints"><span>2 ms</span><span>20 ms</span></div>
+          </div>
+          <button type="button" class="primary" id="stimulate">Reiz auslösen</button>
+        </div>
+      </section>
+
+      <section class="card chart" aria-labelledby="chart-heading">
+        <header class="chart-head">
+          <div><h2 id="chart-heading">Membranpotenzial</h2><p>Spannung innen gegenüber außen</p></div>
+          <span id="phase" class="phase" aria-live="polite">Ruhezustand</span>
+        </header>
+        <canvas id="trace" role="img" aria-label="Kurve des Membranpotenzials in Millivolt über der Zeit in Millisekunden."></canvas>
+        <div id="playback" class="playback" hidden>
+          <button type="button" id="play" class="quiet transport" disabled>Wiedergabe</button>
+          <input id="scrub" type="range" min="0" max="40" step=".1" value="0" aria-label="Zeitpunkt der Messung" disabled>
+          <output id="scrub-value" for="scrub">0,0 ms</output>
+        </div>
+        <p id="measurement" class="measurement">Ruhewert <strong>−68,6 mV</strong></p>
+      </section>
+
+      <section class="card investigate" aria-labelledby="investigate-heading">
+        <h2 id="investigate-heading">Erkundungsauftrag</h2>
+        <div id="rest-investigate">
+          <p>Stelle <strong>Kalium außen</strong> erst auf 5, dann auf 20 mmol/l. Wie verändert sich das Ruhepotenzial?</p>
+          <p>Stelle den Ausgangswert wieder her und setze die <strong>Na⁺-Durchlässigkeit auf 0 %</strong>. In welche Richtung verschiebt sich das Potenzial?</p>
+          <details><summary>Erklärung anzeigen</summary><p>Mehr K⁺ außen verringert sein Konzentrationsgefälle. Das Ruhepotenzial wird weniger negativ. Bei 0 % Na⁺-Durchlässigkeit entspricht es im Modell dem K⁺-Gleichgewichtspotenzial.</p></details>
+        </div>
+        <div id="spike-investigate" hidden>
+          <p>Vergleiche <strong>5 und 16 µA/cm²</strong>. Bei welchem Reiz entsteht ein Aktionspotenzial?</p>
+          <p>Wähle danach einen <strong>zweiten Reiz</strong>. Vergleiche einen Abstand von 3 ms mit 18 ms.</p>
+          <details><summary>Erklärung anzeigen</summary><p>Ein schwacher Reiz löst nur eine kleine Depolarisation aus. Kurz nach einem Aktionspotenzial sind viele Na⁺-Kanäle vorübergehend inaktiviert und die K⁺-Leitfähigkeit ist noch erhöht. Die Antwort auf einen zweiten Reiz hängt deshalb vom Abstand ab.</p></details>
+        </div>
+      </section>
+    </div>
+
+    <section class="card readings" aria-labelledby="readings-heading">
+      <h2 id="readings-heading">Ionenströme am gewählten Zeitpunkt</h2>
+      <div>
+        <div><i class="ion sodium"></i><b>Na⁺</b><span id="na-flow">Netto nach innen</span></div>
+        <div><i class="ion potassium"></i><b>K⁺</b><span id="k-flow">Netto nach außen</span></div>
+      </div>
+    </section>
+
+    <details class="model" id="modell">
+      <summary>Modell und Quellen</summary>
+      <p><strong>Ruhepotenzial.</strong> Die Goldman-Hodgkin-Katz-Gleichung berechnet hier das Potenzial aus den Konzentrationen und Durchlässigkeiten für Na⁺ und K⁺. Chlorid ist ausgeblendet. Die Ionenverteilung bleibt bei jeder Einstellung konstant. In lebenden Zellen erhält die Natrium-Kalium-Pumpe die Konzentrationsgradienten langfristig. Die Kurve nähert sich dem berechneten Wert mit einer festgelegten Zeitkonstante. <a href="https://doi.org/10.1113/jphysiol.1949.sp004310">Hodgkin und Katz (1949)</a></p>
+      <p><strong>Aktionspotenzial.</strong> Der Versuch berechnet einen einzelnen Membranabschnitt nach dem Hodgkin-Huxley-Modell des Tintenfisch-Riesenaxons. Die Leitfähigkeiten ändern sich mit Spannung und Zeit. Die Kanalblockaden sind idealisiert. Die K⁺-Blockade senkt die maximale spannungsabhängige K⁺-Leitfähigkeit um 25 %. Die Einstellungen zum Ruhepotenzial gelten nur in diesem Versuchsbereich. <a href="https://doi.org/10.1113/jphysiol.1952.sp004764">Hodgkin und Huxley (1952)</a></p>
+      <p><strong>Darstellung.</strong> Die Ionen und Kanäle sind schematisch gezeichnet. Die animierten Teilchen zeigen die Richtung und grobe Stärke des Nettostroms. Die Reizstärke ist im Modell die Stärke eines für eine Millisekunde eingespritzten Stroms.</p>
+      <p><a href="https://phet.colorado.edu/de/simulations/membrane-transport">PhET Transport an Membranen</a> diente als methodische Anregung. <a href="https://lehrplannavigator.nrw.de/system/files/media/document/file/gost_klp_bi_2022_06_07_0.pdf#page=43">Kernlehrplan Biologie NRW, Kap. 2.3.2</a></p>
+    </details>
+  </main>
+  <noscript>Für die Simulation muss JavaScript im Browser aktiviert sein.</noscript>
+</body>
+</html>
+

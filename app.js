@@ -1,0 +1,215 @@
+"use strict";
+
+(() => {
+  const ui = id => document.getElementById(id);
+  const tabs = Array.from(document.querySelectorAll(".tab"));
+  const number = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const decimal = value => number.format(value).replace("-", "−");
+  const mv = value => decimal(value) + " mV";
+  const setText = (element, value) => {
+    if (element.textContent !== value) element.textContent = value;
+  };
+  const display = (id, value) => setText(ui(id), value);
+  const defaults = NeuralModel.CONTROL;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const restingValue = NeuralModel.restTarget(defaults.outsideK, defaults.leakNa);
+
+  let mode = "rest";
+  let rest = {
+    run: NeuralModel.restTrace(restingValue, defaults.outsideK, defaults.leakNa),
+    elapsed: 30,
+  };
+  let spike = inactiveSpike();
+  let spikeDirty = false;
+  ui("motion").checked = !reduceMotion.matches;
+
+  function readSettings() {
+    return {
+      strength: Number(ui("strength").value),
+      block: ui("block").value,
+      second: ui("second").checked,
+      interval: Number(ui("interval").value),
+    };
+  }
+
+  function inactiveSpike() {
+    const settings = { ...readSettings(), strength: 0 };
+    return {
+      settings, run: NeuralModel.spikeTrace(settings), elapsed: 40,
+      running: false, started: false, revealed: false,
+    };
+  }
+
+  function changeRest() {
+    const outsideK = Number(ui("outside-k").value);
+    const leakNa = Number(ui("leak-na").value);
+    const v = NeuralModel.sampleAt(rest.run, rest.elapsed).v;
+    rest = { run: NeuralModel.restTrace(v, outsideK, leakNa), elapsed: 0 };
+    if (reduceMotion.matches) rest.elapsed = rest.run.duration;
+    display("outside-k-value", outsideK + " mmol/l");
+    display("table-k", String(outsideK));
+    display("leak-na-value", leakNa + " %");
+  }
+
+  function changeSpikeSettings() {
+    const settings = readSettings();
+    display("strength-value", settings.strength + " µA/cm²");
+    display("interval-value", settings.interval + " ms");
+    ui("interval-wrap").hidden = !settings.second;
+    spikeDirty = spike.started && (
+      settings.strength !== spike.settings.strength
+      || settings.block !== spike.settings.block
+      || settings.second !== spike.settings.second
+      || (settings.second && settings.interval !== spike.settings.interval)
+    );
+  }
+
+  function startSpike() {
+    const settings = readSettings();
+    const run = NeuralModel.spikeTrace(settings);
+    spike = {
+      settings, run, elapsed: reduceMotion.matches ? run.duration : 0,
+      running: !reduceMotion.matches, started: true, revealed: reduceMotion.matches,
+    };
+    spikeDirty = false;
+    ui("scrub").max = run.duration;
+  }
+
+  function selectMode(next) {
+    if (next === mode) return;
+    if (mode === "spike") spike.running = false;
+    mode = next;
+    for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.mode === mode));
+    const showSpike = mode === "spike";
+    for (const id of ["rest-controls", "rest-investigate"]) ui(id).hidden = showSpike;
+    for (const id of ["spike-controls", "spike-investigate", "playback"]) ui(id).hidden = !showSpike;
+    display("membrane-caption", showSpike ? "Spannungsabhängige Ionenkanäle" : "Leckkanäle und Ionenverteilung");
+    draw(0);
+  }
+
+  function reset() {
+    if (mode === "rest") {
+      ui("outside-k").value = defaults.outsideK;
+      ui("leak-na").value = defaults.leakNa;
+      rest.run = NeuralModel.restTrace(restingValue, defaults.outsideK, defaults.leakNa);
+      rest.elapsed = rest.run.duration;
+      display("outside-k-value", defaults.outsideK + " mmol/l");
+      display("table-k", String(defaults.outsideK));
+      display("leak-na-value", defaults.leakNa + " %");
+    } else {
+      ui("strength").value = defaults.strength;
+      ui("block").value = defaults.block;
+      ui("interval").value = defaults.interval;
+      ui("second").checked = false;
+      spike = inactiveSpike();
+      changeSpikeSettings();
+    }
+  }
+
+  function flow(current, tolerance) {
+    if (Math.abs(current) < tolerance) return "Kein nennenswerter Nettostrom";
+    return current > 0 ? "Netto nach außen" : "Netto nach innen";
+  }
+
+  function phaseFor(sample) {
+    if (mode === "rest") return Math.abs(sample.v - rest.run.target) < .25 ? "Ruhezustand" : "Potenzial verändert sich";
+    if (!spike.started) return "Bereit";
+    const { baseline, peaks, duration } = spike.run;
+    if (spike.elapsed >= duration) return peaks.length ? "Versuch abgeschlossen" : "Kein Aktionspotenzial";
+    if (!peaks.length && sample.v > baseline + .8) return "Depolarisation ohne Aktionspotenzial";
+    const recent = peaks.filter(peak => peak.t <= sample.t).at(-1);
+    if (sample.rate > 9 && sample.v > -60 && (!recent || sample.t - recent.t > 2.5)) return "Depolarisation";
+    if (recent && sample.rate < -1 && sample.v > baseline - .8 && sample.t - recent.t < 8) return "Repolarisation";
+    if (recent && sample.v < baseline - 1) return "Nachhyperpolarisation";
+    return "Nahe dem Ruhewert";
+  }
+
+  function updateReadings(sample) {
+    display("voltage", decimal(sample.v));
+    display("phase", phaseFor(sample));
+    const restMode = mode === "rest";
+    display("na-flow", flow(sample.sodium, restMode ? .25 : 3));
+    display("k-flow", flow(sample.potassium, restMode ? .25 : 3));
+    if (restMode) {
+      display("measurement", "Berechneter Ruhewert " + mv(rest.run.target) + " · gestrichelte Linie");
+      return;
+    }
+    const { started, elapsed, run, running, revealed } = spike;
+    const final = elapsed >= run.duration;
+    ui("play").disabled = !started;
+    ui("scrub").disabled = !started;
+    if (document.activeElement !== ui("scrub") || running) ui("scrub").value = started ? elapsed : 0;
+    display("scrub-value", decimal(started ? elapsed : 0) + " ms");
+    display("play", running ? "Pause" : final && started ? "Wiederholen" : "Abspielen");
+    if (spikeDirty) {
+      display("measurement", "Einstellungen geändert. Löse den Reiz für einen neuen Lauf aus.");
+    } else if (started && (final || revealed)) {
+      const count = run.peaks.length;
+      const result = count ? count + (count === 1 ? " Aktionspotenzial" : " Aktionspotenziale") : "Kein Aktionspotenzial";
+      const top = count ? " · Spitze " + mv(Math.max(...run.peaks.map(p => p.v))) : "";
+      display("measurement", result + top);
+    } else {
+      display("measurement", started ? "Die farbigen Markierungen zeigen die Reizpulse." : "Ruhewert im Modell " + mv(run.baseline) + " · Löse einen Reiz aus.");
+    }
+  }
+
+  function draw(clock) {
+    const visible = mode === "rest" ? rest : spike;
+    const sample = NeuralModel.sampleAt(visible.run, visible.elapsed);
+    const moving = ui("motion").checked && !(mode === "spike" && spike.started && !spike.running);
+    NeuralVisuals.membrane(ui("membrane"), sample, {
+      mode,
+      outsideK: Number(ui("outside-k").value),
+      clock: moving ? clock : 0,
+      block: spike.settings.block,
+    });
+    NeuralVisuals.trace(ui("trace"), visible.run, visible.elapsed, mode, mode === "spike" && spike.revealed);
+    updateReadings(sample);
+  }
+
+  for (const tab of tabs) tab.addEventListener("click", () => selectMode(tab.dataset.mode));
+  for (const id of ["outside-k", "leak-na"]) ui(id).addEventListener("input", changeRest);
+  for (const id of ["strength", "interval"]) ui(id).addEventListener("input", changeSpikeSettings);
+  for (const id of ["second", "block"]) ui(id).addEventListener("change", changeSpikeSettings);
+  ui("reset").addEventListener("click", reset);
+  ui("stimulate").addEventListener("click", startSpike);
+  ui("play").addEventListener("click", () => {
+    if (spike.running) {
+      spike.running = false;
+    } else {
+      if (spike.elapsed >= spike.run.duration) spike.elapsed = 0;
+      spike.running = true;
+    }
+  });
+  ui("scrub").addEventListener("input", () => {
+    spike.elapsed = Number(ui("scrub").value);
+    spike.running = false;
+    spike.revealed = true;
+  });
+  document.querySelector(".model-link").addEventListener("click", () => {
+    ui("modell").open = true;
+  });
+
+  let previous = 0;
+  function animate(now) {
+    const delta = now - previous;
+    if (delta >= 26) {
+      previous = now;
+      const step = Math.min(delta, 80);
+      if (mode === "rest") {
+        rest.elapsed = Math.min(rest.run.duration, rest.elapsed + step / 47);
+      } else if (spike.running) {
+        spike.elapsed = Math.min(spike.run.duration, spike.elapsed + step / 103);
+        if (spike.elapsed >= spike.run.duration) {
+          spike.running = false;
+          spike.revealed = true;
+        }
+      }
+      draw(now / 1000);
+    }
+    requestAnimationFrame(animate);
+  }
+
+  draw(0);
+  requestAnimationFrame(animate);
+})();

@@ -1,0 +1,124 @@
+"use strict";
+
+const NeuralModel = (() => {
+  const FARADAY_FACTOR = 26.72; // RT/F in mV at 37 °C
+  const REST_DURATION = 30;
+  const SPIKE_DURATION = 40;
+  const CONTROL = { outsideK: 5, leakNa: 4, strength: 16, block: "none", interval: 5 };
+  const ions = { sodiumIn: 15, sodiumOut: 145, potassiumIn: 140 };
+
+  function restTarget(outsideK, leakNa) {
+    const permeability = leakNa / 100;
+    return FARADAY_FACTOR * Math.log(
+      (outsideK + permeability * ions.sodiumOut)
+      / (ions.potassiumIn + permeability * ions.sodiumIn),
+    );
+  }
+
+  function leakCurrent(v, inside, outside, permeability) {
+    const u = v / FARADAY_FACTOR;
+    if (Math.abs(u) < 1e-6) return permeability * (inside - outside);
+    return permeability * u * (inside - outside * Math.exp(-u)) / -Math.expm1(-u);
+  }
+
+  function restSample(t, initial, target, outsideK, leakNa) {
+    const v = target + (initial - target) * Math.exp(-t / 4.5);
+    return {
+      t, v,
+      sodium: leakCurrent(v, ions.sodiumIn, ions.sodiumOut, leakNa / 100),
+      potassium: leakCurrent(v, ions.potassiumIn, outsideK, 1),
+      sodiumOpen: leakNa / 20,
+      potassiumOpen: 1,
+    };
+  }
+
+  function restTrace(initial, outsideK, leakNa) {
+    const target = restTarget(outsideK, leakNa);
+    const samples = Array.from({ length: 151 }, (_, index) =>
+      restSample(index / 5, initial, target, outsideK, leakNa));
+    return { samples, target, duration: REST_DURATION, marks: [], peaks: [] };
+  }
+
+  // Classic Hodgkin–Huxley rates with the modern inside-relative-to-outside sign.
+  function quotient(x) {
+    return Math.abs(x) < 1e-7 ? 10 : x / -Math.expm1(-x / 10);
+  }
+
+  function rates(v) {
+    return [
+      [.1 * quotient(v + 40), 4 * Math.exp(-(v + 65) / 18)],
+      [.07 * Math.exp(-(v + 65) / 20), 1 / (1 + Math.exp(-(v + 35) / 10))],
+      [.01 * quotient(v + 55), .125 * Math.exp(-(v + 65) / 80)],
+    ];
+  }
+
+  function initialState() {
+    return [-65, ...rates(-65).map(([a, b]) => a / (a + b))];
+  }
+
+  function conductance(block) {
+    return [block === "na" ? 0 : 120, block === "k" ? 27 : 36];
+  }
+
+  function currents([v, m, h, n], [gNa, gK]) {
+    const sodiumOpen = m ** 3 * h * (gNa / 120);
+    const potassiumOpen = n ** 4 * (gK / 36);
+    return {
+      sodiumOpen, potassiumOpen,
+      sodium: 120 * sodiumOpen * (v - 50),
+      potassium: 36 * potassiumOpen * (v + 77),
+    };
+  }
+
+  function derivatives(state, current, g) {
+    const v = state[0];
+    const { sodium, potassium } = currents(state, g);
+    return [
+      current - sodium - potassium - .3 * (v + 54.387),
+      ...rates(v).map(([a, b], i) => a * (1 - state[i + 1]) - b * state[i + 1]),
+    ];
+  }
+
+  const dt = .025;
+  function step(state, injected, g) {
+    const k1 = derivatives(state, injected, g);
+    const midpoint = state.map((value, i) => value + dt * .5 * k1[i]);
+    const slope = derivatives(midpoint, injected, g);
+    return state.map((value, i) => value + dt * slope[i]);
+  }
+
+  function spikeTrace({ strength, block, second, interval }) {
+    const g = conductance(block);
+    let state = initialState();
+    for (let i = 0; i < 3000; i++) state = step(state, 0, g);
+    const baseline = state[0];
+    const starts = second ? [4, 4 + interval] : [4];
+    const samples = [];
+    const peaks = [];
+
+    for (let i = 0; i <= SPIKE_DURATION / dt; i++) {
+      const t = i * dt;
+      const injected = starts.some(start => t >= start && t < start + 1) ? strength : 0;
+      if (i % 4 === 0) {
+        const sample = { t, v: state[0], ...currents(state, g), rate: derivatives(state, injected, g)[0] };
+        const before = samples.at(-1);
+        const earlier = samples.at(-2);
+        if (earlier && before.v > 0 && before.v > earlier.v && before.v >= sample.v) peaks.push(before);
+        samples.push(sample);
+      }
+      state = step(state, injected, g);
+    }
+
+    return { samples, baseline, duration: SPIKE_DURATION, peaks, marks: strength > 0 ? starts : [] };
+  }
+
+  function sampleAt(trace, elapsed) {
+    const index = Math.min(trace.samples.length - 1, elapsed / trace.duration * (trace.samples.length - 1));
+    return trace.samples[Math.floor(index)];
+  }
+
+  return { CONTROL, restTarget, restTrace, spikeTrace, sampleAt };
+})();
+
+if (typeof module !== "undefined" && module.exports) module.exports = NeuralModel;
+
