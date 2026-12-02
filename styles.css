@@ -202,7 +202,7 @@ summary { color: var(--teal); font-weight: 700; }
 .k-transfer output { white-space: nowrap; }
 .k-stages { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; }
 .k-stages p { flex: 1 1 100%; color: var(--muted); font-size: .84rem; font-weight: 670; }
-.k-stages button[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: white; }
+.k-stages .quiet[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: white; }
 @media (max-width: 450px) {
   .k-forces { gap: 8px; padding-inline: 8px; }
   .k-force { flex-direction: column; gap: 4px; text-align: center; font-size: .77rem; }
