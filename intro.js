@@ -200,13 +200,13 @@ const NeuralIntro = (() => {
     disc(ctx, axon.x, axon.y, axon.radius - 6, "#ffffff00", "#fdf4d7", 1.8);
     text(ctx, "Außenlösung", 48, 366, "#326963", 21);
     text(ctx, "Axoninneres", axon.x, axon.y + 10, "#58452f", 22, "center");
-    stroke(ctx, "M601 314 L630 337 H654", "#9d704b", 1.6);
-    text(ctx, "Zellmembran", 637, 362, "#624628", 17);
+    stroke(ctx, "M601 314 L628 340 H672", "#9d704b", 1.6);
+    text(ctx, "Zellmembran", 675, 359, "#624628", 17, "center");
 
     stroke(ctx, "M49 185 H179", "#748d8d", 1.4);
     text(ctx, "Bezugselektrode", 49, 171, "#25454b", 18);
     electrode(ctx, reference, 172, { wire: "#304954", grip: "#527482", tip: "#99b0b4" });
-    text(ctx, "Messelektrode", 633, 44, "#98473f", 18, "center");
+    text(ctx, "Messelektrode", 711, 39, "#98473f", 18, "right");
     electrode(ctx, probe, 633, { wire: "#a7473d", grip: "#cd6659", tip: "#f0a195" });
     disc(ctx, probe.x, probe.y, drag === null ? 6.3 : 8.5, "#e7643828", "#a7473d", 1);
   }
