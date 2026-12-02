@@ -96,6 +96,53 @@ const NeuralVisuals = (() => {
     }
   }
 
+  function drawPotassiumForces(ctx, width, height, middle, sample) {
+    const maxLength = Math.min(87, height * .37);
+    const arrows = [
+      { x: width * .29, strength: sample.concentrationDrive, direction: -1, color: "#74dfd1" },
+      { x: width * .71, strength: sample.electricDrive, direction: 1, color: "#e5bcff" },
+    ];
+    ctx.save();
+    ctx.lineWidth = 3.8;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (const { x, strength, direction, color } of arrows) {
+      const length = maxLength * Math.min(1, strength / 90);
+      if (length < 3) continue;
+      const tail = middle - direction * length * .5;
+      const tip = middle + direction * length * .5;
+      const head = Math.min(11, length * .48);
+      ctx.strokeStyle = "#102c30";
+      ctx.lineWidth = 7;
+      line(ctx, x, tail, x, tip);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3.8;
+      line(ctx, x, tail, x, tip);
+      ctx.beginPath();
+      ctx.moveTo(x - head * .63, tip - direction * head);
+      ctx.lineTo(x, tip);
+      ctx.lineTo(x + head * .63, tip - direction * head);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawPotassiumPassage(ctx, x, middle, sample, clock) {
+    const lanes = [
+      { x: x - 6, direction: -1, flux: sample.outward, offset: .15 },
+      { x: x + 6, direction: 1, flux: sample.inward, offset: .65 },
+    ];
+    for (const lane of lanes) {
+      const strength = Math.min(1, lane.flux / 140);
+      const count = 1 + Math.floor(3 * strength);
+      for (let i = 0; i < count; i++) {
+        const progress = (clock * .82 + i / count + lane.offset) % 1;
+        const y = middle + lane.direction * (progress - .5) * 112;
+        ion(ctx, lane.x, y, 4.2, "potassium", .64 + .32 * Math.sqrt(strength));
+      }
+    }
+  }
+
   function drawSurfaceCharges(ctx, width, middle, voltage) {
     const strength = Math.min(1, Math.abs(voltage) / 85);
     if (strength < .04) return;
@@ -212,8 +259,11 @@ const NeuralVisuals = (() => {
       drawDistribution(ctx, width, height, middle, clock);
       bilayer(ctx, width, middle);
       drawSurfaceCharges(ctx, width, middle, sample.v);
-      channel(ctx, width / 2, middle, "K⁺-Kanal", "potassium", sample.potassiumOpen, sample.potassium,
-        { clock, fluxScale: 100 });
+      channel(ctx, width / 2, middle, "K⁺-Kanal", "potassium", sample.potassiumOpen, 0, { clock, fluxScale: 100 });
+      if (sample.potassiumOpen) {
+        drawPotassiumForces(ctx, width, height, middle, sample);
+        drawPotassiumPassage(ctx, width / 2, middle, sample, clock);
+      }
       return;
     }
     drawParticles(ctx, scatters.outerNa, 36, "sodium", width, 14, middle - 34, clock);

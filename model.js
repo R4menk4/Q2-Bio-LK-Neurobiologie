@@ -3,6 +3,8 @@
 const NeuralModel = (() => {
   const FARADAY_FACTOR = 26.72; // RT/F in mV at 37 °C
   const REST_DURATION = 30;
+  // 3 F per liter in each equal-volume compartment. Q = CV, with V in mV.
+  const K_TRANSFER_PER_MV = 3 / 96485;
   const SPIKE_DURATION = 40;
   const CONTROL = { outsideK: 5, leakNa: 4, strength: 16, block: "none", interval: 5 };
   const ions = { sodiumIn: 15, sodiumOut: 145, potassiumIn: 140 };
@@ -36,6 +38,38 @@ const NeuralModel = (() => {
     const target = restTarget(outsideK, leakNa);
     const samples = Array.from({ length: 151 }, (_, index) =>
       restSample(index / 5, initial, target, outsideK, leakNa));
+    return { samples, target, duration: REST_DURATION, marks: [], peaks: [] };
+  }
+
+  function potassiumBalance(voltage, outsideK) {
+    const transferred = -voltage * K_TRANSFER_PER_MV;
+    const potassiumIn = ions.potassiumIn - transferred;
+    const potassiumOut = outsideK + transferred;
+    const concentrationDrive = FARADAY_FACTOR * Math.log(potassiumIn / potassiumOut);
+    return { transferred, potassiumIn, potassiumOut, concentrationDrive };
+  }
+
+  function potassiumTrace(outsideK) {
+    let target = restTarget(outsideK, 0);
+    // The small transfer slightly shifts the equilibrium voltage.
+    for (let iteration = 0; iteration < 4; iteration++) {
+      target = -potassiumBalance(target, outsideK).concentrationDrive;
+    }
+    const progress = t => -Math.expm1(-t / 4.5);
+    const total = progress(REST_DURATION);
+    const samples = Array.from({ length: 151 }, (_, index) => {
+      const t = index / 5;
+      const v = t === 0 ? 0 : target * (progress(t) / total);
+      const balance = potassiumBalance(v, outsideK);
+      const u = v / FARADAY_FACTOR;
+      const field = u === 0 ? 1 : u / -Math.expm1(-u);
+      const outward = field * balance.potassiumIn;
+      const inward = field * balance.potassiumOut * Math.exp(-u);
+      return {
+        t, v, ...balance, electricDrive: -v, outward, inward,
+        potassium: outward - inward, potassiumOpen: 1,
+      };
+    });
     return { samples, target, duration: REST_DURATION, marks: [], peaks: [] };
   }
 
@@ -117,7 +151,7 @@ const NeuralModel = (() => {
     return trace.samples[Math.floor(index)];
   }
 
-  return { CONTROL, restTarget, restTrace, spikeTrace, sampleAt };
+  return { CONTROL, restTarget, restTrace, potassiumTrace, spikeTrace, sampleAt };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = NeuralModel;

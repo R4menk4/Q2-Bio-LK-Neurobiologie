@@ -21,15 +21,23 @@
     rest: "Leckkanäle und Ionenverteilung",
     spike: "Spannungsabhängige Ionenkanäle",
   };
-  const chargeTrace = NeuralModel.restTrace(0, defaults.outsideK, 0);
+  const chargeTrace = NeuralModel.potassiumTrace(defaults.outsideK);
   const closedTrace = {
-    ...chargeTrace, samples: [{ t: 0, v: 0, sodium: 0, potassium: 0, potassiumOpen: 0 }],
+    ...chargeTrace,
+    samples: [{ ...chargeTrace.samples[0], potassium: 0, potassiumOpen: 0 }],
   };
+  const stages = {
+    before: { run: closedTrace, elapsed: 0, running: false },
+    during: { run: chargeTrace, elapsed: 2, running: false },
+    equilibrium: { run: chargeTrace, elapsed: chargeTrace.duration, running: false },
+  };
+  const stageButtons = document.querySelectorAll("[data-k-stage]");
+  const concentration = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
   let mode = "neuron";
   let showPotassium = false;
   const onDiffusionStep = () => mode === "distribution" && !showPotassium;
-  let distribution = { run: closedTrace, elapsed: 0 };
+  let distribution = { ...stages.before };
   let slow = false;
   let motionClock = 0;
   let rest = {
@@ -132,17 +140,29 @@
     draw();
   }
 
+  function setPotassiumStage(stage) {
+    distribution = { ...stages[stage] };
+    for (const button of stageButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.kStage === stage));
+    }
+    draw();
+  }
+
   function openPotassium() {
-    distribution = { run: chargeTrace, elapsed: reduceMotion.matches ? chargeTrace.duration : 0 };
-    ui("open-potassium").disabled = true;
-    display("open-potassium", "K⁺-Kanäle geöffnet");
+    ui("k-stages").hidden = false;
+    if (reduceMotion.matches) {
+      setPotassiumStage("equilibrium");
+      return;
+    }
+    distribution = { run: chargeTrace, elapsed: 0, running: true };
+    for (const button of stageButtons) button.setAttribute("aria-pressed", "false");
+    draw();
   }
 
   function reset() {
     if (mode === "distribution") {
-      distribution = { run: closedTrace, elapsed: 0 };
-      ui("open-potassium").disabled = false;
-      display("open-potassium", "K⁺-Kanäle öffnen");
+      ui("k-stages").hidden = true;
+      setPotassiumStage("before");
     } else if (mode === "rest") {
       ui("outside-k").value = defaults.outsideK;
       ui("leak-na").value = defaults.leakNa;
@@ -187,15 +207,21 @@
     display("voltage", decimal(sample.v));
     display("phase", phaseFor(sample));
     if (mode === "distribution") {
+      const open = Boolean(sample.potassiumOpen);
+      const equilibrium = distribution.elapsed >= chargeTrace.duration;
+      ui("k-forces").hidden = !open;
+      ui("open-potassium").disabled = distribution.running;
+      display("open-potassium", open ? (distribution.running ? "K⁺-Kanäle geöffnet" : "Verlauf erneut abspielen") : "K⁺-Kanäle öffnen");
+      display("current-k-out", concentration.format(sample.potassiumOut));
+      display("current-k-in", concentration.format(sample.potassiumIn));
+      display("k-transfer", decimal(sample.transferred * 1000) + " µmol/l");
       display("na-flow", "Kein Durchtritt im Modell");
-      display("k-flow", sample.potassiumOpen ? flow(sample.potassium, .25) : "Kanäle geschlossen");
-      let description = "Zu Beginn sind beide Seiten elektrisch neutral.";
-      if (sample.potassiumOpen) {
-        description = distribution.elapsed >= chargeTrace.duration
-          ? "Konzentrationsgefälle und elektrische Anziehung gleichen sich aus."
-          : "Die Innenseite der Membran wird gegenüber außen negativ.";
-      }
-      display("measurement", description);
+      display("k-flow", !open ? "Kanäle geschlossen" : equilibrium ? "Kein Nettostrom" : "Netto nach außen");
+      display("measurement", !open
+        ? "Zu Beginn sind beide Seiten elektrisch neutral."
+        : equilibrium
+          ? "Die Pfeile sind gleich lang. Pro Zeit treten im Mittel gleich viele K⁺-Ionen in beide Richtungen durch den offenen Kanal."
+          : "Die Innenseite wird negativ. Die elektrische Anziehung nach innen nimmt zu und der Nettoausstrom wird schwächer.");
       return;
     }
     const restMode = mode === "rest";
@@ -250,6 +276,9 @@
   ui("to-potassium").addEventListener("click", () => showDistributionStep(true));
   ui("back-to-diffusion").addEventListener("click", () => showDistributionStep(false));
   ui("open-potassium").addEventListener("click", openPotassium);
+  for (const button of stageButtons) {
+    button.addEventListener("click", () => setPotassiumStage(button.dataset.kStage));
+  }
   ui("stimulate").addEventListener("click", startSpike);
   ui("play").addEventListener("click", () => {
     if (spike.running) {
@@ -283,8 +312,9 @@
         motionClock += step / 1000;
       }
       if (mode === "distribution") {
-        if (distribution.run === chargeTrace) {
+        if (distribution.running) {
           distribution.elapsed = Math.min(chargeTrace.duration, distribution.elapsed + step / 150);
+          if (distribution.elapsed === chargeTrace.duration) setPotassiumStage("equilibrium");
         }
       } else if (mode === "rest") {
         rest.elapsed = Math.min(rest.run.duration, rest.elapsed + step / 47);

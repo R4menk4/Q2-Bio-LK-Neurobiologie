@@ -191,3 +191,19 @@ summary { color: var(--teal); font-weight: 700; }
 .diffusion-actions .primary { flex: 1 1 100%; margin-top: 0; }
 .experiment-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .experiment-heading h2 { font-size: 1.18rem; }
+.k-forces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 10px 14px; background: #19363a; }
+.k-force { display: flex; justify-content: center; align-items: center; gap: 8px; min-width: 0; font-size: .82rem; }
+.k-force span { font-size: 1.65rem; line-height: 1; }
+.k-force small { display: block; margin-top: 2px; color: #d3e2dd; font-size: .78rem; }
+.concentration-force { color: #74dfd1; }
+.electric-force { color: #e5bcff; }
+.k-concentrations { color: var(--teal); background: #eef7f2; font-weight: 720; font-variant-numeric: tabular-nums; }
+.k-transfer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; justify-content: space-between; margin: 8px 0; font-size: .82rem; }
+.k-transfer output { white-space: nowrap; }
+.k-stages { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; }
+.k-stages p { flex: 1 1 100%; color: var(--muted); font-size: .84rem; font-weight: 670; }
+.k-stages button[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: white; }
+@media (max-width: 450px) {
+  .k-forces { gap: 8px; padding-inline: 8px; }
+  .k-force { flex-direction: column; gap: 4px; text-align: center; font-size: .77rem; }
+}
