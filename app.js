@@ -3,6 +3,8 @@
 (() => {
   const ui = id => document.getElementById(id);
   const tabs = Array.from(document.querySelectorAll(".tab"));
+  const modelLink = ui("model-link");
+  const modelDetails = ui("modell");
   const number = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const decimal = value => number.format(value).replace("-", "−");
   const mv = value => decimal(value) + " mV";
@@ -96,6 +98,8 @@
     const simulation = Object.hasOwn(captions, mode);
     ui("simulation-workspace").hidden = !simulation;
     ui("simulation-readings").hidden = !simulation;
+    modelLink.hidden = mode === "neuron";
+    modelDetails.hidden = modelLink.hidden;
     NeuralIntro.show(mode);
     if (!simulation) return;
     for (const name of Object.keys(captions)) {
@@ -240,8 +244,8 @@
     spike.running = false;
     spike.revealed = true;
   });
-  document.querySelector(".model-link").addEventListener("click", () => {
-    ui("modell").open = true;
+  modelLink.addEventListener("click", () => {
+    modelDetails.open = true;
   });
 
   let previous = 0;
