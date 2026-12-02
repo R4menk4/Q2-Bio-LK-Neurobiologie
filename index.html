@@ -10,7 +10,7 @@
   <script defer src="visuals.js?v=9102ca7b50"></script>
   <script defer src="intro.js"></script>
   <script defer src="diffusion.js?v=fe2eb04222"></script>
-  <script defer src="app.js?v=7c0b350412"></script>
+  <script defer src="app.js?v=c0509e5bec"></script>
 </head>
 <body>
   <header class="masthead">
@@ -216,6 +216,11 @@
           <p class="intro-text"><strong>Vorhersage.</strong> In welche Richtung bewegen sich direkt nach dem Öffnen netto mehr K⁺-Ionen?</p>
           <button type="button" class="primary" id="open-potassium">K⁺-Kanäle öffnen</button>
           <p class="hint">Nach dem Öffnen siehst du die Pfeile <a href="#membrane-heading">an der Membranzeichnung</a>. Die Erklärungen stehen direkt darunter.</p>
+          <div class="setting">
+            <label for="potassium-speed">Tempo <output id="potassium-speed-value" for="potassium-speed" aria-live="off">100 %</output></label>
+            <input id="potassium-speed" type="range" min="25" max="100" step="25" value="100" aria-valuetext="100 Prozent des normalen Tempos">
+            <div class="endpoints"><span>Langsam</span><span>Normal</span></div>
+          </div>
           <div class="k-stages" id="k-stages" role="group" aria-labelledby="k-stages-label" hidden>
             <p id="k-stages-label">Zustände vergleichen</p>
             <button type="button" class="quiet" data-k-stage="before" aria-pressed="false">Vor dem Öffnen</button>

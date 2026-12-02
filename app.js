@@ -3,6 +3,7 @@
 (() => {
   const ui = id => document.getElementById(id);
   const tabs = Array.from(document.querySelectorAll(".tab"));
+  const potassiumSpeed = ui("potassium-speed");
   const number = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const decimal = value => number.format(value).replace("-", "−");
   const mv = value => decimal(value) + " mV";
@@ -130,6 +131,7 @@
     }
     const showDistribution = mode === "distribution";
     ui("negative-legend").hidden = !showDistribution;
+    ui("slow").hidden = showDistribution;
     for (const field of document.querySelectorAll(".distribution-flow")) field.hidden = !showDistribution;
     ui("playback").hidden = mode !== "spike";
     display("membrane-caption", captions[mode]);
@@ -268,6 +270,10 @@
     slow = !slow;
     event.currentTarget.setAttribute("aria-pressed", String(slow));
   });
+  potassiumSpeed?.addEventListener("input", () => {
+    display("potassium-speed-value", potassiumSpeed.value + " %");
+    potassiumSpeed.setAttribute("aria-valuetext", potassiumSpeed.value + " Prozent des normalen Tempos");
+  });
   ui("reset").addEventListener("click", reset);
   ui("to-potassium").addEventListener("click", () => showDistributionStep(true));
   ui("back-to-diffusion").addEventListener("click", () => showDistributionStep(false));
@@ -300,7 +306,8 @@
         requestAnimationFrame(animate);
         return;
       }
-      const step = Math.min(delta, 80) * (slow ? .25 : 1);
+      const tempo = mode === "distribution" ? Number(potassiumSpeed?.value ?? 100) / 100 : (slow ? .25 : 1);
+      const step = Math.min(delta, 80) * tempo;
       if (Object.hasOwn(captions, mode) && ui("motion").checked && (mode !== "spike" || !spike.started || spike.running)) {
         motionClock += step / 1000;
       }
