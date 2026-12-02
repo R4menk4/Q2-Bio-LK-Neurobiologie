@@ -9,6 +9,7 @@
   <script defer src="model.js"></script>
   <script defer src="visuals.js"></script>
   <script defer src="intro.js"></script>
+  <script defer src="diffusion.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -28,7 +29,7 @@
       <button type="button" class="tab" data-mode="neuron" aria-pressed="true" aria-controls="neuron-panel">Motoneuron</button>
       <button type="button" class="tab" data-mode="measurement" aria-pressed="false" aria-controls="measurement-panel">Spannung messen</button>
       <button type="button" class="tab" data-mode="bilayer" aria-pressed="false" aria-controls="bilayer-panel">Biomembran</button>
-      <button type="button" class="tab" data-mode="distribution" aria-pressed="false" aria-controls="distribution-controls">Ionenverteilung</button>
+      <button type="button" class="tab" data-mode="distribution" aria-pressed="false" aria-controls="diffusion-panel potassium-step simulation-workspace">Ionenverteilung</button>
       <button type="button" class="tab" data-mode="rest" aria-pressed="false" aria-controls="rest-controls">Ruhepotenzial</button>
       <button type="button" class="tab" data-mode="spike" aria-pressed="false" aria-controls="spike-controls">Aktionspotenzial</button>
     </nav>
@@ -116,6 +117,46 @@
       </aside>
     </section>
 
+    <section class="intro-grid" id="diffusion-panel" aria-labelledby="diffusion-title" hidden>
+      <figure class="card intro-art diffusion-art">
+        <header class="intro-art-head">
+          <h2 id="diffusion-title" tabindex="-1">Diffusion beobachten</h2>
+          <p>Ungeladene Teilchen in zwei gleich großen Kammern</p>
+        </header>
+        <div class="diffusion-counts">
+          <span>Links <strong id="diffusion-left">24</strong> Teilchen</span>
+          <span>Rechts <strong id="diffusion-right">6</strong> Teilchen</span>
+        </div>
+        <canvas id="diffusion-scene" class="intro-canvas diffusion-canvas" role="img"
+          aria-label="Zwei gleich große Kammern mit Teilchen und einer verschließbaren Öffnung in der Mitte."></canvas>
+        <figcaption class="intro-caption">
+          <span id="diffusion-gate" role="status">Öffnung geschlossen</span>
+          <span>Der goldene Ring markiert ein Teilchen.</span>
+        </figcaption>
+      </figure>
+      <aside class="card intro-side" aria-labelledby="diffusion-task">
+        <h2 id="diffusion-task">Triff eine Vorhersage</h2>
+        <p>Wie verändern sich die Teilchenzahlen links und rechts, sobald du die Öffnung freigibst?</p>
+        <div class="diffusion-actions">
+          <button type="button" class="primary" id="diffusion-open">Öffnung freigeben</button>
+          <button type="button" class="quiet" id="diffusion-motion" hidden>Pausieren</button>
+          <button type="button" class="quiet" id="diffusion-reset">Zurücksetzen</button>
+        </div>
+        <p>Verfolge einzelne Teilchen und vergleiche die Zahlen. In welche Richtungen passieren die Teilchen die Öffnung?</p>
+        <details>
+          <summary>Erklärung anzeigen</summary>
+          <p>Teilchen bewegen sich zufällig. Anfangs passieren im Mittel mehr Teilchen die Öffnung von links nach rechts als umgekehrt. Der Unterschied in der Konzentration heißt <strong>Konzentrationsgefälle</strong>. Die Diffusion führt netto von der höheren zur niedrigeren Konzentration.</p>
+          <p>Bei ungefähr gleicher Konzentration wechseln im Mittel gleich viele Teilchen in beide Richtungen. In der Simulation mit wenigen Teilchen schwanken die Zahlen sichtbar.</p>
+        </details>
+        <button type="button" class="primary" id="to-potassium">Zum K⁺-Versuch →</button>
+      </aside>
+    </section>
+
+    <header class="experiment-heading" id="potassium-step" hidden>
+      <h2 id="potassium-heading" tabindex="-1">K⁺-Versuch</h2>
+      <button type="button" class="quiet" id="back-to-diffusion">← Zurück zum Diffusionsexperiment</button>
+    </header>
+
     <div class="workspace" id="simulation-workspace" hidden>
       <section class="card membrane" aria-labelledby="membrane-heading">
         <header class="membrane-head">
@@ -151,7 +192,7 @@
           <button type="button" class="quiet" id="reset">Zurücksetzen</button>
         </div>
         <div id="distribution-controls">
-          <p class="intro-text">Vergleiche die Ionenverteilung. Öffne dann die K⁺-Kanäle. In diesem Versuch ist die Membran nur für K⁺ durchlässig.</p>
+          <p class="intro-text">Vergleiche die K⁺-Konzentration innen und außen. Beim Öffnen der Kanäle wird die Membran nur für K⁺-Ionen durchlässig.</p>
           <table class="concentrations">
             <caption>Ausgangsverteilung in mmol/l</caption>
             <thead><tr><th scope="col">Ion</th><th scope="col">Außen</th><th scope="col">Innen</th></tr></thead>
@@ -163,6 +204,7 @@
             </tbody>
           </table>
           <p class="hint">A⁻ steht für weitere negative Ladungen, innen vor allem an organischen Molekülen. Die Werte sind Modellwerte.</p>
+          <p class="intro-text"><strong>Vorhersage.</strong> In welche Richtung bewegen sich direkt nach dem Öffnen netto mehr K⁺-Ionen?</p>
           <button type="button" class="primary" id="open-potassium">K⁺-Kanäle öffnen</button>
         </div>
         <div id="rest-controls" hidden>
@@ -227,7 +269,7 @@
       <section class="card investigate" aria-labelledby="investigate-heading">
         <h2 id="investigate-heading">Erkundungsauftrag</h2>
         <div id="distribution-investigate">
-          <p>Wohin wandert K⁺ nach dem Öffnen zuerst netto? Verfolge die <strong>Plus- und Minuszeichen an der Membran</strong> und die Potenzialkurve.</p>
+          <p>Prüfe deine Vorhersage. Verfolge die <strong>Plus- und Minuszeichen an der Membran</strong>. Wie verändert sich das Membranpotenzial?</p>
           <details>
             <summary>Erklärung anzeigen</summary>
             <p>Zu Beginn sind innen und außen die positiven und negativen Ladungen jeweils ausgeglichen. Nach dem Öffnen diffundiert K⁺ zunächst netto nach außen. So fehlt innen direkt an der Membran positive Ladung, und die Innenseite wird gegenüber außen negativ.</p>
@@ -262,6 +304,7 @@
       <summary>Modell und Quellen</summary>
       <p><strong>Spannungsmessung.</strong> Das Experiment nutzt einen vereinfachten Querschnitt des ruhenden Axons mit dem Modellwert −70 mV. Die Spannung wird als Differenz zwischen Messspitze und feststehender Bezugselektrode angezeigt. <a href="https://doi.org/10.1038/144710a0">Hodgkin und Huxley (1939)</a></p>
       <p><strong>Biomembran.</strong> Die Zeichnung hebt Phospholipide, einen Kanal und einen Transporter hervor. Weitere Bestandteile sind ausgeblendet. <a href="https://pubmed.ncbi.nlm.nih.gov/4333397/">Singer und Nicolson (1972)</a></p>
+      <p><strong>Diffusion.</strong> Ungeladene Teilchen bewegen sich mit wechselnder Richtung in zwei gleich großen Kammern. Die Teilchenzahlen stammen aus der Animation. Zeit und Größe sind schematisch.</p>
       <p><strong>Ionenverteilung.</strong> Das Experiment startet bei 0 mV und lässt nach dem Öffnen nur K⁺ passieren. Es nähert sich dem berechneten K⁺-Gleichgewichtspotenzial mit einer festen Zeitkonstante. A⁻ ist eine Sammelbezeichnung, die im Modell in einwertige negative Ionen umgerechnet ist. Die Ladungstrennung an der Membran ist zur besseren Sicht vergrößert. <a href="https://doi.org/10.1113/jphysiol.1949.sp004310">Hodgkin und Katz (1949)</a></p>
       <p><strong>Ruhepotenzial.</strong> Die Goldman-Hodgkin-Katz-Gleichung berechnet hier das Potenzial aus den Konzentrationen und Durchlässigkeiten für Na⁺ und K⁺. Chlorid ist ausgeblendet. Die Ionenverteilung bleibt bei jeder Einstellung konstant. In lebenden Zellen erhält die Natrium-Kalium-Pumpe die Konzentrationsgradienten langfristig. Die Kurve nähert sich dem berechneten Wert mit einer festgelegten Zeitkonstante. <a href="https://doi.org/10.1113/jphysiol.1949.sp004310">Hodgkin und Katz (1949)</a></p>
       <p><strong>Aktionspotenzial.</strong> Der Versuch berechnet einen einzelnen Membranabschnitt nach dem Hodgkin-Huxley-Modell des Tintenfisch-Riesenaxons. Die Leitfähigkeiten ändern sich mit Spannung und Zeit. Die Kanalblockaden sind idealisiert. Die K⁺-Blockade senkt die maximale spannungsabhängige K⁺-Leitfähigkeit um 25 %. Die Einstellungen zum Ruhepotenzial gelten nur in diesem Versuchsbereich. <a href="https://doi.org/10.1113/jphysiol.1952.sp004764">Hodgkin und Huxley (1952)</a></p>

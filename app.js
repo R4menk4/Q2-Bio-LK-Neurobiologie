@@ -27,6 +27,8 @@
   };
 
   let mode = "neuron";
+  let showPotassium = false;
+  const onDiffusionStep = () => mode === "distribution" && !showPotassium;
   let distribution = { run: closedTrace, elapsed: 0 };
   let slow = false;
   let motionClock = 0;
@@ -90,14 +92,30 @@
     ui("scrub").max = run.duration;
   }
 
+  function updateExperimentPanels() {
+    const diffusion = onDiffusionStep();
+    const simulation = Object.hasOwn(captions, mode) && !diffusion;
+    ui("diffusion-panel").hidden = !diffusion;
+    ui("potassium-step").hidden = mode !== "distribution" || diffusion;
+    ui("simulation-workspace").hidden = !simulation;
+    ui("simulation-readings").hidden = !simulation;
+    if (diffusion) NeuralDiffusion.draw();
+  }
+
+  function showDistributionStep(potassium) {
+    showPotassium = potassium;
+    updateExperimentPanels();
+    draw();
+    ui(potassium ? "potassium-heading" : "diffusion-title").focus();
+  }
+
   function selectMode(next) {
     if (next === mode) return;
     if (mode === "spike") spike.running = false;
     mode = next;
     for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.mode === mode));
     const simulation = Object.hasOwn(captions, mode);
-    ui("simulation-workspace").hidden = !simulation;
-    ui("simulation-readings").hidden = !simulation;
+    updateExperimentPanels();
     modelLink.hidden = mode === "neuron";
     modelDetails.hidden = modelLink.hidden;
     NeuralIntro.show(mode);
@@ -207,7 +225,7 @@
   }
 
   function draw() {
-    if (!Object.hasOwn(captions, mode)) return;
+    if (!Object.hasOwn(captions, mode) || onDiffusionStep()) return;
     const visible = { distribution, rest, spike }[mode];
     const sample = NeuralModel.sampleAt(visible.run, visible.elapsed);
     NeuralVisuals.membrane(ui("membrane"), sample, {
@@ -229,6 +247,8 @@
     event.currentTarget.setAttribute("aria-pressed", String(slow));
   });
   ui("reset").addEventListener("click", reset);
+  ui("to-potassium").addEventListener("click", () => showDistributionStep(true));
+  ui("back-to-diffusion").addEventListener("click", () => showDistributionStep(false));
   ui("open-potassium").addEventListener("click", openPotassium);
   ui("stimulate").addEventListener("click", startSpike);
   ui("play").addEventListener("click", () => {
@@ -253,6 +273,11 @@
     const delta = now - previous;
     if (delta >= 26) {
       previous = now;
+      if (onDiffusionStep()) {
+        NeuralDiffusion.tick(delta);
+        requestAnimationFrame(animate);
+        return;
+      }
       const step = Math.min(delta, 80) * (slow ? .25 : 1);
       if (Object.hasOwn(captions, mode) && ui("motion").checked && (mode !== "spike" || !spike.started || spike.running)) {
         motionClock += step / 1000;

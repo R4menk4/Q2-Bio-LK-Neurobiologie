@@ -181,3 +181,13 @@ summary { color: var(--teal); font-weight: 700; }
   .voltmeter { grid-template-columns: 1fr; gap: 3px; text-align: right; }
   .voltmeter output { min-width: 68px; font-size: 1.25rem; }
 }
+.diffusion-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 14px; text-align: center; color: #d3e2dd; font-size: .88rem; }
+.diffusion-counts strong { display: inline-block; min-width: 2ch; margin-inline: 3px; color: #b7f4dd; font-size: 1.16rem; font-variant-numeric: tabular-nums; }
+.diffusion-canvas { aspect-ratio: 640 / 242; }
+.diffusion-art .intro-caption { justify-content: space-between; }
+#diffusion-gate { color: #ffe0a6; font-weight: 650; }
+.diffusion-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.diffusion-actions button { min-height: 36px; }
+.diffusion-actions .primary { flex: 1 1 100%; margin-top: 0; }
+.experiment-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.experiment-heading h2 { font-size: 1.18rem; }
