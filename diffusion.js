@@ -5,6 +5,8 @@ const NeuralDiffusion = (() => {
   const scene = ui("diffusion-scene");
   const openButton = ui("diffusion-open");
   const motionButton = ui("diffusion-motion");
+  const speed = ui("diffusion-speed");
+  const speedValue = ui("diffusion-speed-value");
   const leftCount = ui("diffusion-left");
   const rightCount = ui("diffusion-right");
   const gateState = ui("diffusion-gate");
@@ -61,6 +63,7 @@ const NeuralDiffusion = (() => {
 
   function updateMotionButton() {
     motionButton.textContent = reducedMotion.matches ? "1 s weiter" : playing ? "Pausieren" : "Fortsetzen";
+    ui("diffusion-speed-control")?.toggleAttribute("hidden", reducedMotion.matches);
   }
 
   function advance() {
@@ -86,7 +89,7 @@ const NeuralDiffusion = (() => {
 
   function tick(milliseconds) {
     if (!playing) return;
-    remainingTime += Math.min(milliseconds, 80) / 1000;
+    remainingTime += Math.min(milliseconds, 80) / 1000 * (Number(speed?.value ?? 100) / 100);
     while (remainingTime >= timeStep) {
       advance();
       remainingTime -= timeStep;
@@ -169,6 +172,10 @@ const NeuralDiffusion = (() => {
       playing = !playing;
       updateMotionButton();
     }
+  });
+  speed?.addEventListener("input", () => {
+    speedValue.textContent = speed.value + " %";
+    speed.setAttribute("aria-valuetext", speed.value + " Prozent des normalen Tempos");
   });
   ui("diffusion-reset").addEventListener("click", reset);
   reducedMotion.addEventListener("change", () => {

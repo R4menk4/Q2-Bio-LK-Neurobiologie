@@ -9,7 +9,7 @@
   <script defer src="model.js?v=22d51684a9"></script>
   <script defer src="visuals.js?v=9102ca7b50"></script>
   <script defer src="intro.js"></script>
-  <script defer src="diffusion.js"></script>
+  <script defer src="diffusion.js?v=fe2eb04222"></script>
   <script defer src="app.js?v=7c0b350412"></script>
 </head>
 <body>
@@ -140,6 +140,11 @@
           <button type="button" class="primary" id="diffusion-open">Öffnung freigeben</button>
           <button type="button" class="quiet" id="diffusion-motion" hidden>Pausieren</button>
           <button type="button" class="quiet" id="diffusion-reset">Zurücksetzen</button>
+        </div>
+        <div class="setting" id="diffusion-speed-control">
+          <label for="diffusion-speed">Tempo <output id="diffusion-speed-value" for="diffusion-speed" aria-live="off">100 %</output></label>
+          <input id="diffusion-speed" type="range" min="25" max="100" step="25" value="100" aria-valuetext="100 Prozent des normalen Tempos">
+          <div class="endpoints"><span>Langsam</span><span>Normal</span></div>
         </div>
         <p>Verfolge einzelne Teilchen und vergleiche die Zahlen. In welche Richtungen passieren die Teilchen die Öffnung?</p>
         <details>
