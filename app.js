@@ -220,8 +220,8 @@
       display("measurement", !open
         ? "Zu Beginn sind beide Seiten elektrisch neutral."
         : equilibrium
-          ? "Die Pfeile sind gleich lang. Pro Zeit treten im Mittel gleich viele K⁺-Ionen in beide Richtungen durch den offenen Kanal."
-          : "Die Innenseite wird negativ. Die elektrische Anziehung nach innen nimmt zu und der Nettoausstrom wird schwächer.");
+          ? "Im Gleichgewicht begünstigt die elektrische Anziehung den Durchtritt nach innen genauso stark, wie das Konzentrationsgefälle ihn nach außen begünstigt. Pro Zeit passieren im Mittel gleich viele K⁺-Ionen den Kanal in beide Richtungen."
+          : "Das Konzentrationsgefälle begünstigt weiterhin den Ausstrom. Je negativer das Zellinnere wird, desto stärker begünstigt die Spannung den Einstrom. Der Nettoausstrom nimmt ab.");
       return;
     }
     const restMode = mode === "rest";

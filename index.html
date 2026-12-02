@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Die elektrische Nervenzelle</title>
   <meta name="description" content="Interaktive Erkundung von Nervenzelle, Biomembran, Spannungsmessung, Ruhepotenzial und Aktionspotenzial.">
-  <link rel="stylesheet" href="styles.css?v=d047f1986d">
+  <link rel="stylesheet" href="styles.css?v=79745e33c8">
   <script defer src="model.js?v=22d51684a9"></script>
   <script defer src="visuals.js?v=9102ca7b50"></script>
   <script defer src="intro.js"></script>
   <script defer src="diffusion.js"></script>
-  <script defer src="app.js?v=9a444562fb"></script>
+  <script defer src="app.js?v=e3e717100c"></script>
 </head>
 <body>
   <header class="masthead">
@@ -172,8 +172,8 @@
           <span class="compartment inside">Innen</span>
         </div>
         <div class="k-forces" id="k-forces" aria-label="Zwei Einflüsse auf Kaliumionen. Die Pfeillänge zeigt ihre relative Stärke." hidden>
-          <div class="k-force concentration-force"><span aria-hidden="true">↑</span><div><strong>Konzentrationsgefälle</strong><small>wirkt nach außen</small></div></div>
-          <div class="k-force electric-force"><span aria-hidden="true">↓</span><div><strong>Elektrische Anziehung</strong><small>wirkt nach innen</small></div></div>
+          <div class="k-force concentration-force"><span aria-hidden="true">↑</span><div><strong>Konzentrationsgefälle</strong><small>Innen sind mehr K⁺-Ionen vorhanden. Das begünstigt den Durchtritt nach außen.</small></div></div>
+          <div class="k-force electric-force"><span aria-hidden="true">↓</span><div><strong>Elektrische Anziehung</strong><small>Das negative Zellinnere zieht K⁺-Ionen an. Das begünstigt den Durchtritt nach innen.</small></div></div>
         </div>
         <div class="legend">
           <span><i class="ion sodium"></i> Natrium <b>Na⁺</b></span>
@@ -280,11 +280,11 @@
       <section class="card investigate" aria-labelledby="investigate-heading">
         <h2 id="investigate-heading">Erkundungsauftrag</h2>
         <div id="distribution-investigate">
-          <p>Prüfe deine Vorhersage. Vergleiche die <strong>Pfeillängen</strong> im Verlauf und im Gleichgewicht. Wie unterscheiden sich die K⁺-Konzentrationen innen und außen, wenn der Nettostrom aufhört?</p>
+          <p>Prüfe deine Vorhersage. Vergleiche die <strong>Pfeillängen</strong> im Verlauf und im Gleichgewicht. Erkläre, warum im Gleichgewicht gleich viele K⁺-Ionen in beide Richtungen gelangen, obwohl innen viel mehr K⁺ vorhanden ist.</p>
           <details>
             <summary>Erklärung anzeigen</summary>
-            <p>Zu Beginn sind innen und außen die positiven und negativen Ladungen jeweils ausgeglichen. Nach dem Öffnen diffundiert K⁺ zunächst netto nach außen. So fehlt innen direkt an der Membran positive Ladung, und die Innenseite wird gegenüber außen negativ.</p>
-            <p>Die negative Innenseite zieht K⁺ nach innen. Im K⁺-Gleichgewicht wirken Konzentrationsgefälle und elektrische Anziehung gleich stark in entgegengesetzte Richtungen. Die Konzentrationen sind weiterhin verschieden. Pro Zeit passieren im Mittel gleich viele K⁺-Ionen den offenen Kanal in beide Richtungen. Der Nettostrom ist null.</p>
+            <p>Bei 0 mV gibt es zunächst keinen elektrischen Vorteil für eine Richtung. Weil die K⁺-Konzentration innen höher ist, passieren nach dem Öffnen pro Zeit mehr K⁺-Ionen den Kanal von innen nach außen als umgekehrt. Dadurch wird die Innenseite der Membran gegenüber außen negativ.</p>
+            <p>Die Spannung erleichtert K⁺-Ionen den Durchtritt nach innen und erschwert ihn nach außen. Im Gleichgewicht gleicht dieser Vorteil beim Durchtritt nach innen die größere Zahl an K⁺-Ionen innen genau aus. Der Kanal bleibt offen. Pro Zeit wechseln im Mittel gleich viele K⁺-Ionen in beide Richtungen.</p>
             <p>Nur sehr wenige Ionen müssen dafür die Membran passieren. Die Tabelle zeigt die kleine Konzentrationsänderung. In der Zeichnung bleibt die Zahl der Symbole in beiden Bereichen gleich, während die Ladungstrennung an der Membran hervorgehoben wird. Abseits der Membran bleibt die Flüssigkeit auf beiden Seiten nahezu elektrisch neutral.</p>
           </details>
         </div>
