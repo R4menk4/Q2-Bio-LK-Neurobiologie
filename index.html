@@ -5,18 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Die elektrische Nervenzelle</title>
   <meta name="description" content="Interaktive Erkundung von Nervenzelle, Biomembran, Spannungsmessung, Ruhepotenzial und Aktionspotenzial.">
-  <link rel="stylesheet" href="styles.css?v=79745e33c8">
+  <link rel="stylesheet" href="styles.css?v=9e4d5cf06b">
   <script defer src="model.js?v=22d51684a9"></script>
   <script defer src="visuals.js?v=9102ca7b50"></script>
   <script defer src="intro.js"></script>
   <script defer src="diffusion.js"></script>
-  <script defer src="app.js?v=e3e717100c"></script>
+  <script defer src="app.js?v=7c0b350412"></script>
 </head>
 <body>
   <header class="masthead">
     <div class="wrap top-line">
       <div class="course"><span class="mark" aria-hidden="true">∿</span><span>Neurobiologie <span class="course-divider">/</span> Biologie LK Q2</span></div>
-      <a class="model-link" id="model-link" href="#modell" hidden>Modell und Quellen</a>
     </div>
   </header>
   <main class="wrap">
@@ -211,6 +210,7 @@
           <p class="hint">A⁻ steht für weitere negative Ladungen, innen vor allem an organischen Molekülen. Die Werte sind Modellwerte.</p>
           <p class="intro-text"><strong>Vorhersage.</strong> In welche Richtung bewegen sich direkt nach dem Öffnen netto mehr K⁺-Ionen?</p>
           <button type="button" class="primary" id="open-potassium">K⁺-Kanäle öffnen</button>
+          <p class="hint">Nach dem Öffnen siehst du die Pfeile <a href="#membrane-heading">an der Membranzeichnung</a>. Die Erklärungen stehen direkt darunter.</p>
           <div class="k-stages" id="k-stages" role="group" aria-labelledby="k-stages-label" hidden>
             <p id="k-stages-label">Zustände vergleichen</p>
             <button type="button" class="quiet" data-k-stage="before" aria-pressed="false">Vor dem Öffnen</button>
@@ -310,18 +310,6 @@
         <div class="distribution-flow"><i class="ion anions"></i><b>A⁻</b><span>Kein Durchtritt im Modell</span></div>
       </div>
     </section>
-
-    <details class="model" id="modell" hidden>
-      <summary>Modell und Quellen</summary>
-      <p><strong>Spannungsmessung.</strong> Das Experiment nutzt einen vereinfachten Querschnitt des ruhenden Axons mit dem Modellwert −70 mV. Die Spannung wird als Differenz zwischen Messspitze und feststehender Bezugselektrode angezeigt. <a href="https://doi.org/10.1038/144710a0">Hodgkin und Huxley (1939)</a></p>
-      <p><strong>Biomembran.</strong> Die Zeichnung hebt Phospholipide, einen Kanal und einen Transporter hervor. Weitere Bestandteile sind ausgeblendet. <a href="https://pubmed.ncbi.nlm.nih.gov/4333397/">Singer und Nicolson (1972)</a></p>
-      <p><strong>Diffusion.</strong> Ungeladene Teilchen bewegen sich mit wechselnder Richtung in zwei gleich großen Kammern. Die Teilchenzahlen stammen aus der Animation. Zeit und Größe sind schematisch.</p>
-      <p><strong>Ionenverteilung.</strong> Das Experiment startet bei 0 mV und lässt nach dem Öffnen nur K⁺ passieren. Die Pfeile vergleichen den Beitrag des Konzentrationsgefälles und den Beitrag der Spannung zur elektrochemischen Triebkraft. Die Konzentrationsänderungen werden für zwei gleich große Volumina und eine angenommene Membrankapazität von 3 F pro Liter Innenvolumen aus der Ladungstrennung berechnet. Der zeitliche Verlauf ist veranschaulichend. A⁻ steht für weitere negative Ladungen. <a href="https://doi.org/10.1113/jphysiol.1949.sp004310">Hodgkin und Katz (1949)</a> · <a href="https://doi.org/10.1085/jgp.25.1.29">Cole und Curtis (1941)</a></p>
-      <p><strong>Ruhepotenzial.</strong> Die Goldman-Hodgkin-Katz-Gleichung berechnet hier das Potenzial aus den Konzentrationen und Durchlässigkeiten für Na⁺ und K⁺. Chlorid ist ausgeblendet. Die Ionenverteilung bleibt bei jeder Einstellung konstant. In lebenden Zellen erhält die Natrium-Kalium-Pumpe die Konzentrationsgradienten langfristig. Die Kurve nähert sich dem berechneten Wert mit einer festgelegten Zeitkonstante. <a href="https://doi.org/10.1113/jphysiol.1949.sp004310">Hodgkin und Katz (1949)</a></p>
-      <p><strong>Aktionspotenzial.</strong> Der Versuch berechnet einen einzelnen Membranabschnitt nach dem Hodgkin-Huxley-Modell des Tintenfisch-Riesenaxons. Die Leitfähigkeiten ändern sich mit Spannung und Zeit. Die Kanalblockaden sind idealisiert. Die K⁺-Blockade senkt die maximale spannungsabhängige K⁺-Leitfähigkeit um 25 %. Die Einstellungen zum Ruhepotenzial gelten nur in diesem Versuchsbereich. <a href="https://doi.org/10.1113/jphysiol.1952.sp004764">Hodgkin und Huxley (1952)</a></p>
-      <p><strong>Darstellung.</strong> Die Ionen und Kanäle sind schematisch gezeichnet. Im K⁺-Versuch zeigen bewegte Teilchen am Kanal die Durchtritte in beide Richtungen qualitativ an. In den übrigen Versuchen zeigen sie die Richtung und grobe Stärke des Nettostroms. Die Reizstärke ist im Modell die Stärke eines für eine Millisekunde eingespritzten Stroms.</p>
-      <p><a href="https://phet.colorado.edu/de/simulations/membrane-transport">PhET Transport an Membranen</a> diente als methodische Anregung. <a href="https://lehrplannavigator.nrw.de/system/files/media/document/file/gost_klp_bi_2022_06_07_0.pdf#page=43">Kernlehrplan Biologie NRW, Kap. 2.3.2</a></p>
-    </details>
   </main>
   <noscript>Für die Simulation muss JavaScript im Browser aktiviert sein.</noscript>
 </body>

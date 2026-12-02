@@ -3,8 +3,6 @@
 (() => {
   const ui = id => document.getElementById(id);
   const tabs = Array.from(document.querySelectorAll(".tab"));
-  const modelLink = ui("model-link");
-  const modelDetails = ui("modell");
   const number = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const decimal = value => number.format(value).replace("-", "−");
   const mv = value => decimal(value) + " mV";
@@ -124,8 +122,6 @@
     for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.mode === mode));
     const simulation = Object.hasOwn(captions, mode);
     updateExperimentPanels();
-    modelLink.hidden = mode === "neuron";
-    modelDetails.hidden = modelLink.hidden;
     NeuralIntro.show(mode);
     if (!simulation) return;
     for (const name of Object.keys(captions)) {
@@ -292,9 +288,6 @@
     spike.elapsed = Number(ui("scrub").value);
     spike.running = false;
     spike.revealed = true;
-  });
-  modelLink.addEventListener("click", () => {
-    modelDetails.open = true;
   });
 
   let previous = 0;
