@@ -143,3 +143,41 @@ summary { color: var(--teal); font-weight: 700; }
   .motion-controls { margin-left: 0; }
   .phase { font-size: .74rem; }
 }
+.intro-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 320px); align-items: start; gap: 16px; }
+.intro-art { margin: 0; background: var(--night); color: #f6f9f8; border-color: #244744; overflow: hidden; }
+.intro-art-head { padding: 18px 22px 14px; }
+.intro-art-head p { margin-top: 4px; color: #bfd4cf; font-size: .9rem; }
+.intro-canvas { display: block; width: 100%; }
+.neuron-canvas { aspect-ratio: 760 / 338; }
+.bilayer-canvas { aspect-ratio: 760 / 330; }
+.electrode-canvas { aspect-ratio: 760 / 425; touch-action: none; cursor: crosshair; }
+.electrode-canvas[data-dragging] { cursor: grabbing; }
+.electrode-canvas:focus-visible { outline-offset: -4px; }
+.intro-caption { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 22px; color: #d3e2dd; border-top: 1px solid #34544f; font-size: .88rem; }
+.intro-side { padding: 20px; }
+.intro-side p { margin-top: 12px; line-height: 1.52; font-size: .95rem; }
+.structure-options { display: flex; flex-wrap: wrap; gap: 7px; margin: 15px 0; }
+.structure-options button { border: 1px solid #adc6bd; border-radius: 8px; padding: 7px 9px; color: var(--teal); background: #fff; font-weight: 650; font-size: .88rem; text-align: left; }
+.structure-options button:hover { background: var(--mint); }
+.structure-options button[aria-pressed="true"] { color: #fff; background: var(--teal); border-color: var(--teal); }
+.structure-note { background: #eef5f1; border-radius: 9px; padding: 13px 15px; }
+.structure-note h3 { margin: 0; color: var(--teal); font-size: 1rem; }
+.structure-note p { margin-top: 6px; }
+.measurement-art .intro-art-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.voltmeter { display: grid; grid-template-columns: auto auto; align-items: center; gap: 4px 10px; padding: 7px 12px; border: 1px solid #5b8072; border-radius: 9px; background: #20433f; }
+.voltmeter span { font-size: .82rem; color: #daeae4; }
+.voltmeter output { min-width: 77px; text-align: right; color: #c1f3dc; font-size: 1.5rem; line-height: 1.1; }
+.measurement-caption { justify-content: space-between; }
+.measurement-caption .quiet { background: transparent; color: #e4f2ee; border-color: #668c81; }
+.measurement-caption .quiet:hover { background: #254843; border-color: #a4c7bb; }
+.intro-side details { margin-top: 15px; padding-top: 12px; border-top: 1px solid var(--edge); }
+@media (max-width: 850px) {
+  .intro-grid { gap: 12px; grid-template-columns: minmax(0, 1fr) minmax(235px, 270px); }
+  .intro-side { padding: 15px; }
+}
+@media (max-width: 685px) {
+  .intro-grid { grid-template-columns: minmax(0, 1fr); }
+  .intro-art-head, .intro-caption { padding-inline: 14px; }
+  .voltmeter { grid-template-columns: 1fr; gap: 3px; text-align: right; }
+  .voltmeter output { min-width: 68px; font-size: 1.25rem; }
+}

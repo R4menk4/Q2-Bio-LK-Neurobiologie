@@ -4,6 +4,9 @@ Interaktive Simulation für den Biologie-LK Q2 nach der Einstiegsdoppelstunde zu
 
 ## Erkundungen
 
+- **Motoneuron.** Bauteile im Schema anwählen und ihre Aufgaben zuordnen.
+- **Spannung messen.** Die Messelektrode frei mit Maus, Touch oder Pfeiltasten verschieben. Die Bezugselektrode bleibt in der Außenlösung.
+- **Biomembran.** Phospholipide, Ionenkanal und Transporter in der Lipiddoppelschicht vergleichen.
 - **Ionenverteilung.** Na⁺, K⁺, Cl⁻ und weitere Anionen innen und außen vergleichen. K⁺-Kanäle öffnen und verfolgen, wie ein negatives Potenzial durch Ladungstrennung an der Membran entsteht.
 - **Ruhepotenzial.** K⁺-Konzentration außen und relative Na⁺-Durchlässigkeit ändern. Ionenströme und Membranpotenzial vergleichen.
 - **Aktionspotenzial.** Einen Strompuls unterschiedlicher Stärke auslösen, einen zweiten Puls mit variablem Abstand setzen und Kanalblockaden untersuchen. Nach dem Lauf lässt sich die Darstellung entlang der gemessenen Kurve zurückspulen.

@@ -24,7 +24,7 @@
     ...chargeTrace, samples: [{ t: 0, v: 0, sodium: 0, potassium: 0, potassiumOpen: 0 }],
   };
 
-  let mode = "distribution";
+  let mode = "neuron";
   let distribution = { run: closedTrace, elapsed: 0 };
   let slow = false;
   let motionClock = 0;
@@ -93,6 +93,11 @@
     if (mode === "spike") spike.running = false;
     mode = next;
     for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.mode === mode));
+    const simulation = Object.hasOwn(captions, mode);
+    ui("simulation-workspace").hidden = !simulation;
+    ui("simulation-readings").hidden = !simulation;
+    NeuralIntro.show(mode);
+    if (!simulation) return;
     for (const name of Object.keys(captions)) {
       ui(name + "-controls").hidden = name !== mode;
       ui(name + "-investigate").hidden = name !== mode;
@@ -198,6 +203,7 @@
   }
 
   function draw() {
+    if (!Object.hasOwn(captions, mode)) return;
     const visible = { distribution, rest, spike }[mode];
     const sample = NeuralModel.sampleAt(visible.run, visible.elapsed);
     NeuralVisuals.membrane(ui("membrane"), sample, {
@@ -244,7 +250,7 @@
     if (delta >= 26) {
       previous = now;
       const step = Math.min(delta, 80) * (slow ? .25 : 1);
-      if (ui("motion").checked && (mode !== "spike" || !spike.started || spike.running)) {
+      if (Object.hasOwn(captions, mode) && ui("motion").checked && (mode !== "spike" || !spike.started || spike.running)) {
         motionClock += step / 1000;
       }
       if (mode === "distribution") {

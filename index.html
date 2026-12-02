@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Die elektrische Nervenzelle</title>
-  <meta name="description" content="Eine interaktive Simulation von Ruhepotenzial und Aktionspotenzial für den Biologie-Leistungskurs.">
+  <meta name="description" content="Interaktive Erkundung von Nervenzelle, Biomembran, Spannungsmessung, Ruhepotenzial und Aktionspotenzial.">
   <link rel="stylesheet" href="styles.css">
   <script defer src="model.js"></script>
   <script defer src="visuals.js"></script>
+  <script defer src="intro.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -20,16 +21,102 @@
   <main class="wrap">
     <div class="hero">
       <h1>Die elektrische Nervenzelle</h1>
-      <p>Verändere die Bedingungen an der Membran und beobachte, wie sich die Spannung entwickelt.</p>
+      <p>Erkunde das Motoneuron, miss die Spannung am Axon und untersuche, wie sie sich verändern lässt.</p>
     </div>
 
     <nav class="tabs" aria-label="Versuchsbereich">
-      <button type="button" class="tab" data-mode="distribution" aria-pressed="true" aria-controls="distribution-controls">Ionenverteilung</button>
+      <button type="button" class="tab" data-mode="neuron" aria-pressed="true" aria-controls="neuron-panel">Motoneuron</button>
+      <button type="button" class="tab" data-mode="measurement" aria-pressed="false" aria-controls="measurement-panel">Spannung messen</button>
+      <button type="button" class="tab" data-mode="bilayer" aria-pressed="false" aria-controls="bilayer-panel">Biomembran</button>
+      <button type="button" class="tab" data-mode="distribution" aria-pressed="false" aria-controls="distribution-controls">Ionenverteilung</button>
       <button type="button" class="tab" data-mode="rest" aria-pressed="false" aria-controls="rest-controls">Ruhepotenzial</button>
       <button type="button" class="tab" data-mode="spike" aria-pressed="false" aria-controls="spike-controls">Aktionspotenzial</button>
     </nav>
 
-    <div class="workspace">
+    <section class="intro-grid" id="neuron-panel" data-intro="neuron" aria-labelledby="neuron-title">
+      <figure class="card intro-art">
+        <header class="intro-art-head">
+          <h2 id="neuron-title">Aufbau einer Nervenzelle</h2>
+          <p>Motoneuron mit myelinisiertem Axon</p>
+        </header>
+        <canvas id="neuron-scene" class="intro-canvas neuron-canvas" role="img"
+          aria-label="Motoneuron mit Dendriten, Zellkörper, Axonhügel, myelinisiertem Axon und Endknöpfchen am Muskel."></canvas>
+        <figcaption class="intro-caption">Schematische Darstellung · Ausbreitung der Erregung entlang des Axons zum Muskel</figcaption>
+      </figure>
+      <aside class="card intro-side" aria-labelledby="neuron-choice">
+        <h2 id="neuron-choice">Bauteile erkunden</h2>
+        <div class="structure-options" role="group" aria-label="Bauteile des Motoneurons">
+          <button type="button" data-neuron-part="dendrites" aria-pressed="true">Dendriten</button>
+          <button type="button" data-neuron-part="soma" aria-pressed="false">Zellkörper</button>
+          <button type="button" data-neuron-part="hillock" aria-pressed="false">Axonhügel</button>
+          <button type="button" data-neuron-part="axon" aria-pressed="false">Axon</button>
+          <button type="button" data-neuron-part="myelin" aria-pressed="false">Myelinscheide</button>
+          <button type="button" data-neuron-part="node" aria-pressed="false">Ranvier-Schnürring</button>
+          <button type="button" data-neuron-part="terminal" aria-pressed="false">Endknöpfchen</button>
+        </div>
+        <div class="structure-note" aria-live="polite">
+          <h3 id="neuron-part-label">Dendriten</h3>
+          <p id="neuron-part-text">Die verzweigten Fortsätze nehmen an vielen Stellen Signale anderer Nervenzellen auf.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="intro-grid" id="measurement-panel" data-intro="measurement" aria-labelledby="measurement-title" hidden>
+      <figure class="card intro-art measurement-art">
+        <header class="intro-art-head">
+          <div>
+            <h2 id="measurement-title">Spannung am Axon messen</h2>
+            <p>Axon im Querschnitt</p>
+          </div>
+          <div class="voltmeter">
+            <span>Spannung</span>
+            <output id="electrode-voltage" aria-live="polite">0 mV</output>
+          </div>
+        </header>
+        <canvas id="measurement-scene" class="intro-canvas electrode-canvas" tabindex="0" role="group"
+          aria-label="Messkammer mit feststehender Bezugselektrode und beweglicher Messelektrode"
+          aria-describedby="probe-guide"></canvas>
+        <figcaption class="intro-caption measurement-caption">
+          <span id="probe-position">Messspitze in der Außenlösung</span>
+          <button type="button" class="quiet" id="reset-probe">Messelektrode zurücksetzen</button>
+        </figcaption>
+      </figure>
+      <aside class="card intro-side" aria-labelledby="probe-task">
+        <h2 id="probe-task">Finde den Spannungsunterschied</h2>
+        <p id="probe-guide">Ziehe die <strong>rote Messelektrode</strong> mit Maus oder Finger frei durch die Messkammer. Du kannst einen Punkt auch antippen. Mit der Tastatur nutzt du die Pfeiltasten.</p>
+        <p>Die <strong>Bezugselektrode</strong> bleibt fest in der Außenlösung. Vergleiche mehrere Messpunkte und achte darauf, an welcher Grenze sich der Messwert ändert.</p>
+        <details>
+          <summary>Erklärung anzeigen</summary>
+          <p>Liegen beide Spitzen in der Außenlösung, zeigt das Gerät im Modell 0 mV an. Liegt die Messspitze im Axon, zeigt es −70 mV an. Das bedeutet, dass es innen gegenüber außen negativer ist. Gemessen wird jeweils an der Spitze der Elektrode.</p>
+        </details>
+      </aside>
+    </section>
+
+    <section class="intro-grid" id="bilayer-panel" data-intro="bilayer" aria-labelledby="bilayer-title" hidden>
+      <figure class="card intro-art">
+        <header class="intro-art-head">
+          <h2 id="bilayer-title">Aufbau der Biomembran</h2>
+          <p>Ausschnitt aus der Membran des Axons</p>
+        </header>
+        <canvas id="bilayer-scene" class="intro-canvas bilayer-canvas" role="img"
+          aria-label="Zwei Phospholipidschichten mit hydrophilen Köpfen und hydrophoben Schwänzen. Kanal und Transporter durchspannen die Membran."></canvas>
+        <figcaption class="intro-caption">Schematische Darstellung · Die Proteine sitzen in der Lipiddoppelschicht</figcaption>
+      </figure>
+      <aside class="card intro-side" aria-labelledby="bilayer-choice">
+        <h2 id="bilayer-choice">Bestandteile vergleichen</h2>
+        <div class="structure-options" role="group" aria-label="Bestandteile der Biomembran">
+          <button type="button" data-bilayer-part="lipid" aria-pressed="true">Phospholipide</button>
+          <button type="button" data-bilayer-part="channel" aria-pressed="false">Ionenkanal</button>
+          <button type="button" data-bilayer-part="transporter" aria-pressed="false">Transporter</button>
+        </div>
+        <div class="structure-note" aria-live="polite">
+          <h3 id="bilayer-part-label">Phospholipide</h3>
+          <p id="bilayer-part-text">Die hydrophilen Köpfe zeigen zur wässrigen Umgebung. Die hydrophoben Schwänze liegen einander zugewandt im Inneren der Doppelschicht.</p>
+        </div>
+      </aside>
+    </section>
+
+    <div class="workspace" id="simulation-workspace" hidden>
       <section class="card membrane" aria-labelledby="membrane-heading">
         <header class="membrane-head">
           <div>
@@ -161,7 +248,7 @@
       </section>
     </div>
 
-    <section class="card readings" aria-labelledby="readings-heading">
+    <section class="card readings" id="simulation-readings" aria-labelledby="readings-heading" hidden>
       <h2 id="readings-heading">Ionenströme am gewählten Zeitpunkt</h2>
       <div>
         <div><i class="ion sodium"></i><b>Na⁺</b><span id="na-flow">Kein Durchtritt im Modell</span></div>
@@ -173,6 +260,8 @@
 
     <details class="model" id="modell">
       <summary>Modell und Quellen</summary>
+      <p><strong>Spannungsmessung.</strong> Das Experiment nutzt einen vereinfachten Querschnitt des ruhenden Axons mit dem Modellwert −70 mV. Die Spannung wird als Differenz zwischen Messspitze und feststehender Bezugselektrode angezeigt. <a href="https://doi.org/10.1038/144710a0">Hodgkin und Huxley (1939)</a></p>
+      <p><strong>Biomembran.</strong> Die Zeichnung hebt Phospholipide, einen Kanal und einen Transporter hervor. Weitere Bestandteile sind ausgeblendet. <a href="https://pubmed.ncbi.nlm.nih.gov/4333397/">Singer und Nicolson (1972)</a></p>
       <p><strong>Ionenverteilung.</strong> Das Experiment startet bei 0 mV und lässt nach dem Öffnen nur K⁺ passieren. Es nähert sich dem berechneten K⁺-Gleichgewichtspotenzial mit einer festen Zeitkonstante. A⁻ ist eine Sammelbezeichnung, die im Modell in einwertige negative Ionen umgerechnet ist. Die Ladungstrennung an der Membran ist zur besseren Sicht vergrößert. <a href="https://doi.org/10.1113/jphysiol.1949.sp004310">Hodgkin und Katz (1949)</a></p>
       <p><strong>Ruhepotenzial.</strong> Die Goldman-Hodgkin-Katz-Gleichung berechnet hier das Potenzial aus den Konzentrationen und Durchlässigkeiten für Na⁺ und K⁺. Chlorid ist ausgeblendet. Die Ionenverteilung bleibt bei jeder Einstellung konstant. In lebenden Zellen erhält die Natrium-Kalium-Pumpe die Konzentrationsgradienten langfristig. Die Kurve nähert sich dem berechneten Wert mit einer festgelegten Zeitkonstante. <a href="https://doi.org/10.1113/jphysiol.1949.sp004310">Hodgkin und Katz (1949)</a></p>
       <p><strong>Aktionspotenzial.</strong> Der Versuch berechnet einen einzelnen Membranabschnitt nach dem Hodgkin-Huxley-Modell des Tintenfisch-Riesenaxons. Die Leitfähigkeiten ändern sich mit Spannung und Zeit. Die Kanalblockaden sind idealisiert. Die K⁺-Blockade senkt die maximale spannungsabhängige K⁺-Leitfähigkeit um 25 %. Die Einstellungen zum Ruhepotenzial gelten nur in diesem Versuchsbereich. <a href="https://doi.org/10.1113/jphysiol.1952.sp004764">Hodgkin und Huxley (1952)</a></p>
