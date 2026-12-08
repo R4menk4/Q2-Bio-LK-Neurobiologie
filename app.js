@@ -190,20 +190,47 @@
       return distribution.elapsed >= chargeTrace.duration ? "K⁺-Gleichgewicht" : "Ladungstrennung";
     }
     if (mode === "rest") return Math.abs(sample.v - rest.run.target) < .25 ? "Ruhezustand" : "Potenzial verändert sich";
-    if (!spike.started) return "Bereit";
-    const { baseline, peaks, duration } = spike.run;
-    if (spike.elapsed >= duration) return peaks.length ? "Versuch abgeschlossen" : "Kein Aktionspotenzial";
-    if (!peaks.length && sample.v > baseline + .8) return "Depolarisation ohne Aktionspotenzial";
-    const recent = peaks.filter(peak => peak.t <= sample.t).at(-1);
-    if (sample.rate > 9 && sample.v > -60 && (!recent || sample.t - recent.t > 2.5)) return "Depolarisation";
+    const { baseline, peaks, marks } = spike.run;
+    if (!spike.started || !marks.length || sample.t < marks[0]) return "Ruhepotenzial";
+    const recent = peaks.findLast(peak => peak.t <= sample.t);
+    const upcoming = peaks.find(peak => peak.t > sample.t);
+    const lastMark = marks.findLast(mark => mark <= sample.t);
+    if (upcoming && upcoming.t - sample.t < 4 && sample.rate > 0 && sample.v > baseline + 1) {
+      return sample.channels.sodium.open ? "Depolarisation" : "Annäherung an die Schwelle";
+    }
     if (recent && sample.rate < -1 && sample.v > baseline - .8 && sample.t - recent.t < 8) return "Repolarisation";
     if (recent && sample.v < baseline - 1) return "Nachhyperpolarisation";
-    return "Nahe dem Ruhewert";
+    if (lastMark !== undefined && sample.t - lastMark < 5 && (!recent || lastMark > recent.t) &&
+        (sample.v > baseline + .8 || sample.t < lastMark + 1)) {
+      return "Reiz ohne Aktionspotenzial";
+    }
+    if (recent && Math.abs(sample.v - baseline) > .3 && sample.t - recent.t < 22) {
+      return "Rückkehr zum Ruhepotenzial";
+    }
+    return "Ruhepotenzial";
+  }
+
+  const spikePhaseText = {
+    "Ruhepotenzial": "Innen ist die Membran gegenüber außen negativ. Die eingezeichneten spannungsabhängigen Kanäle sind im Ruhezustand weitgehend geschlossen. Das Ruhepotenzial hängt von der Ionenverteilung und den Leckkanälen ab.",
+    "Annäherung an die Schwelle": "Der Reiz macht das Zellinnere weniger negativ. Öffnen sich genügend spannungsabhängige Na⁺-Kanäle, verstärkt der Na⁺-Einstrom die Depolarisation. Die spannungsabhängigen K⁺-Kanäle reagieren verzögert.",
+    "Depolarisation": "Spannungsabhängige Na⁺-Kanäle öffnen schnell. Na⁺ strömt hinein und die Spannung steigt steil an. Die K⁺-Kanäle öffnen langsamer: Gegen Ende des Anstiegs kann bereits K⁺ ausströmen, während noch Na⁺ einströmt.",
+    "Repolarisation": "Immer mehr Na⁺-Kanäle werden inaktiviert. Gleichzeitig sind viele verzögert geöffnete K⁺-Kanäle durchlässig. Der K⁺-Ausstrom trägt dazu bei, dass das Zellinnere wieder negativer wird. Am Anfang können sich beide Ströme noch überlappen.",
+    "Nachhyperpolarisation": "Die spannungsabhängigen K⁺-Kanäle schließen nicht auf einmal. Durch die noch offenen Kanäle kann weiter K⁺ ausströmen; die Spannung liegt vorübergehend unter dem Ruhewert. Je mehr dieser Kanäle schließen, desto geringer wird ihre Durchlässigkeit.",
+    "Rückkehr zum Ruhepotenzial": "Die zusätzliche K⁺-Durchlässigkeit klingt ab. Die Leckströme prägen das Potenzial wieder stärker, und die Spannung nähert sich dem Ruhewert.",
+    "Reiz ohne Aktionspotenzial": "Dieser Reiz löst in diesem Versuch kein Aktionspotenzial aus. Die Spannung kann sich kurz verändern. Es kommt aber nicht zum steilen, selbstverstärkenden Anstieg. Prüfe dabei auch, ob eine Kanalblockade oder ein vorheriger Reiz eingestellt ist.",
+  };
+
+  function spikeFlow(channel, blocked) {
+    if (blocked) return "Blockiert · kein Durchtritt";
+    if (!channel.open) return "Schematisch geschlossen · kein Durchtritt angezeigt";
+    const status = channel.closing ? "Schließt sich · " : "Offen · ";
+    return status + flow(channel.current, .5);
   }
 
   function updateReadings(sample) {
     display("voltage", decimal(sample.v));
-    display("phase", phaseFor(sample));
+    const phase = phaseFor(sample);
+    display("phase", phase);
     if (mode === "distribution") {
       const open = Boolean(sample.potassiumOpen);
       const equilibrium = distribution.elapsed >= chargeTrace.duration;
@@ -223,12 +250,18 @@
       return;
     }
     const restMode = mode === "rest";
-    display("na-flow", flow(sample.sodium, restMode ? .25 : 3));
-    display("k-flow", flow(sample.potassium, restMode ? .25 : 3));
     if (restMode) {
+      display("na-flow", flow(sample.sodium, .25));
+      display("k-flow", flow(sample.potassium, .25));
       display("measurement", "Berechneter Ruhewert " + mv(rest.run.target) + " · gestrichelte Linie");
       return;
     }
+    const { sodium, potassium } = sample.channels;
+    display("na-flow", spikeFlow(sodium, spike.settings.block === "na"));
+    display("k-flow", spikeFlow(potassium, false));
+    display("spike-phase-title", phase);
+    display("spike-phase-text", spikePhaseText[phase]);
+
     const { started, elapsed, run, running, revealed } = spike;
     const final = elapsed >= run.duration;
     ui("play").disabled = !started;
@@ -308,7 +341,7 @@
       }
       const tempo = mode === "distribution" ? Number(potassiumSpeed?.value ?? 100) / 100 : (slow ? .25 : 1);
       const step = Math.min(delta, 80) * tempo;
-      if (Object.hasOwn(captions, mode) && ui("motion").checked && (mode !== "spike" || !spike.started || spike.running)) {
+      if (Object.hasOwn(captions, mode) && ui("motion").checked) {
         motionClock += step / 1000;
       }
       if (mode === "distribution") {

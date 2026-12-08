@@ -143,11 +143,39 @@ const NeuralModel = (() => {
       state = step(state, injected, g);
     }
 
+    addSpikeDisplay(samples);
     return { samples, baseline, duration: SPIKE_DURATION, peaks, marks: strength > 0 ? starts : [] };
   }
 
+  // HH has tiny resting conductances. Draw mainly the recruitment above
+  // rest, with a lower closing threshold so the late K⁺ tail stays visible.
+  // These display thresholds do not change the integration of the voltage.
+  function addSpikeDisplay(samples) {
+    const resting = samples[0];
+    const gates = [
+      { name: "sodium", on: .0018, off: .0008, scale: .20 },
+      { name: "potassium", on: .020, off: .003, scale: .30 },
+    ];
+    const previous = {};
+    for (const sample of samples) {
+      sample.channels = {};
+      for (const gate of gates) {
+        const { name, on, off, scale } = gate;
+        const key = name + "Open";
+        const delta = Math.max(0, sample[key] - resting[key]);
+        const wasOpen = previous[name]?.open ?? false;
+        const open = wasOpen ? delta > off : delta >= on;
+        const closing = open && delta < (previous[name]?.delta ?? 0) - 1e-5;
+        const opening = open ? .23 + .77 * Math.min(1, Math.sqrt(delta / scale)) : 0;
+        const current = open && Math.abs(sample[name]) >= .5 ? sample[name] : 0;
+        sample.channels[name] = { open, opening, closing, current };
+        previous[name] = { open, delta };
+      }
+    }
+  }
+
   function sampleAt(trace, elapsed) {
-    const index = Math.min(trace.samples.length - 1, elapsed / trace.duration * (trace.samples.length - 1));
+    const index = Math.min(trace.samples.length - 1, elapsed / trace.duration * (trace.samples.length - 1) + 1e-9);
     return trace.samples[Math.floor(index)];
   }
 

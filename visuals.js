@@ -207,14 +207,16 @@ const NeuralVisuals = (() => {
       ctx.restore();
     }
 
-    if (open === 0 || (options.gated && open < .12)) {
+    if (open === 0) {
       ctx.strokeStyle = tint;
       ctx.lineWidth = 3;
       line(ctx, -8, 2, 8, 2);
     }
 
-    const level = Math.min(1, Math.abs(current) / options.fluxScale);
-    if (level > .025) {
+    const raw = Math.min(1, Math.abs(current) / options.fluxScale);
+    // Expand the low end so the small K⁺ current during closure remains visible.
+    const level = options.gated ? Math.max(.12, Math.sqrt(raw)) : raw;
+    if (open > 0 && (options.gated ? current !== 0 : level > .025)) {
       const direction = Math.sign(current) * -1;
       const distance = 55;
       const start = -direction * distance;
@@ -228,8 +230,8 @@ const NeuralVisuals = (() => {
       ctx.globalAlpha = 1;
       const dots = level > .48 ? 3 : 1;
       for (let i = 0; i < dots; i++) {
-        const progress = (options.clock * (.34 + level * .75) + i / dots + .3) % 1;
-        ion(ctx, 0, start + progress * (end - start), 4.1, species, .9);
+        const progress = (options.clock * (options.gated ? .83 : .34 + level * .75) + i / dots + .3) % 1;
+        ion(ctx, 0, start + progress * (end - start), 4.1, species, options.gated ? .55 + .4 * level : .9);
       }
     }
 
@@ -277,10 +279,11 @@ const NeuralVisuals = (() => {
       channel(ctx, width * .32, middle, "Na⁺-Leckkanal", "sodium", sample.sodiumOpen, sample.sodium, { clock, fluxScale: scale });
       channel(ctx, width * .69, middle, "K⁺-Leckkanal", "potassium", 1, sample.potassium, { clock, fluxScale: scale });
     } else {
+      const { sodium, potassium } = sample.channels;
       channel(ctx, width * .32, middle, block === "na" ? "Na⁺-Kanal blockiert" : "Na⁺-Kanal", "sodium",
-        Math.min(1, sample.sodiumOpen * 3.7), sample.sodium, { clock, fluxScale: scale, gated: true });
+        sodium.opening, sodium.current, { clock, fluxScale: scale, gated: true });
       channel(ctx, width * .69, middle, block === "k" ? "K⁺-Kanal teilblockiert" : "K⁺-Kanal", "potassium",
-        Math.min(1, sample.potassiumOpen * 2.6), sample.potassium, { clock, fluxScale: scale, gated: true });
+        potassium.opening, potassium.current, { clock, fluxScale: scale, gated: true });
     }
   }
 
