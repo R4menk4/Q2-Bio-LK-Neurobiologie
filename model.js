@@ -153,23 +153,25 @@ const NeuralModel = (() => {
   function addSpikeDisplay(samples) {
     const resting = samples[0];
     const gates = [
-      { name: "sodium", on: .0018, off: .0008, scale: .20 },
-      { name: "potassium", on: .020, off: .003, scale: .30 },
+      { name: "sodium", thresholds: [[.00055, .00024], [.013, .013], [.055, .055]] },
+      { name: "potassium", thresholds: [[.014, .003], [.065, .042], [.19, .15]] },
     ];
     const previous = {};
     for (const sample of samples) {
       sample.channels = {};
-      for (const gate of gates) {
-        const { name, on, off, scale } = gate;
+      for (const { name, thresholds } of gates) {
         const key = name + "Open";
         const delta = Math.max(0, sample[key] - resting[key]);
-        const wasOpen = previous[name]?.open ?? false;
-        const open = wasOpen ? delta > off : delta >= on;
-        const closing = open && delta < (previous[name]?.delta ?? 0) - 1e-5;
-        const opening = open ? .23 + .77 * Math.min(1, Math.sqrt(delta / scale)) : 0;
+        const before = previous[name];
+        // Three symbols illustrate the fraction conducting; not three physical gates.
+        const symbols = thresholds.map(([on, off], i) =>
+          before?.symbols[i] ? delta > off : delta >= on);
+        const count = symbols.filter(Boolean).length;
+        const open = count > 0;
+        const closing = open && delta < (before?.delta ?? 0) - 1e-5;
         const current = open && Math.abs(sample[name]) >= .5 ? sample[name] : 0;
-        sample.channels[name] = { open, opening, closing, current };
-        previous[name] = { open, delta };
+        sample.channels[name] = { open, closing, current, count, recruited: delta >= .0018 };
+        previous[name] = { symbols, delta };
       }
     }
   }

@@ -196,7 +196,7 @@
     const upcoming = peaks.find(peak => peak.t > sample.t);
     const lastMark = marks.findLast(mark => mark <= sample.t);
     if (upcoming && upcoming.t - sample.t < 4 && sample.rate > 0 && sample.v > baseline + 1) {
-      return sample.channels.sodium.open ? "Depolarisation" : "Annäherung an die Schwelle";
+      return sample.channels.sodium.recruited ? "Depolarisation" : "Annäherung an die Schwelle";
     }
     if (recent && sample.rate < -1 && sample.v > baseline - .8 && sample.t - recent.t < 8) return "Repolarisation";
     if (recent && sample.v < baseline - 1) return "Nachhyperpolarisation";
@@ -212,10 +212,10 @@
 
   const spikePhaseText = {
     "Ruhepotenzial": "Innen ist die Membran gegenüber außen negativ. Die eingezeichneten spannungsabhängigen Kanäle sind im Ruhezustand weitgehend geschlossen. Das Ruhepotenzial hängt von der Ionenverteilung und den Leckkanälen ab.",
-    "Annäherung an die Schwelle": "Der Reiz macht das Zellinnere weniger negativ. Öffnen sich genügend spannungsabhängige Na⁺-Kanäle, verstärkt der Na⁺-Einstrom die Depolarisation. Die spannungsabhängigen K⁺-Kanäle reagieren verzögert.",
-    "Depolarisation": "Spannungsabhängige Na⁺-Kanäle öffnen schnell. Na⁺ strömt hinein und die Spannung steigt steil an. Die K⁺-Kanäle öffnen langsamer: Gegen Ende des Anstiegs kann bereits K⁺ ausströmen, während noch Na⁺ einströmt.",
+    "Annäherung an die Schwelle": "Der Reiz macht das Zellinnere zunächst weniger negativ. Noch vor der Schwelle können sich einzelne spannungsabhängige Na⁺-Kanäle öffnen. Der Na⁺-Einstrom macht das Innere noch weniger negativ. Dadurch öffnen sich leichter weitere Na⁺-Kanäle.",
+    "Depolarisation": "Na⁺ strömt ein und verstärkt die Depolarisation. Dadurch öffnen sich rasch weitere Na⁺-Kanäle. Der stärkere Einstrom lässt die Spannung steil ansteigen. Die K⁺-Kanäle öffnen langsamer: Gegen Ende des Anstiegs kann bereits K⁺ ausströmen, während noch Na⁺ einströmt.",
     "Repolarisation": "Immer mehr Na⁺-Kanäle werden inaktiviert. Gleichzeitig sind viele verzögert geöffnete K⁺-Kanäle durchlässig. Der K⁺-Ausstrom trägt dazu bei, dass das Zellinnere wieder negativer wird. Am Anfang können sich beide Ströme noch überlappen.",
-    "Nachhyperpolarisation": "Die spannungsabhängigen K⁺-Kanäle schließen nicht auf einmal. Durch die noch offenen Kanäle kann weiter K⁺ ausströmen; die Spannung liegt vorübergehend unter dem Ruhewert. Je mehr dieser Kanäle schließen, desto geringer wird ihre Durchlässigkeit.",
+    "Nachhyperpolarisation": "Ein Teil der spannungsabhängigen K⁺-Kanäle ist noch offen, während andere schon geschlossen sind. Durch die offenen Kanäle kann K⁺ weiter ausströmen. Das Zellinnere bleibt dadurch kurz negativer als beim Ruhepotenzial. Mit der Zeit sind immer weniger K⁺-Kanäle offen und die zusätzliche K⁺-Leitfähigkeit der Membran nimmt ab.",
     "Rückkehr zum Ruhepotenzial": "Die zusätzliche K⁺-Durchlässigkeit klingt ab. Die Leckströme prägen das Potenzial wieder stärker, und die Spannung nähert sich dem Ruhewert.",
     "Reiz ohne Aktionspotenzial": "Dieser Reiz löst in diesem Versuch kein Aktionspotenzial aus. Die Spannung kann sich kurz verändern. Es kommt aber nicht zum steilen, selbstverstärkenden Anstieg. Prüfe dabei auch, ob eine Kanalblockade oder ein vorheriger Reiz eingestellt ist.",
   };
@@ -223,7 +223,7 @@
   function spikeFlow(channel, blocked) {
     if (blocked) return "Blockiert · kein Durchtritt";
     if (!channel.open) return "Schematisch geschlossen · kein Durchtritt angezeigt";
-    const status = channel.closing ? "Schließt sich · " : "Offen · ";
+    const status = channel.closing ? "Anteil offener Kanäle sinkt · " : "Offen · ";
     return status + flow(channel.current, .5);
   }
 
@@ -257,8 +257,9 @@
       return;
     }
     const { sodium, potassium } = sample.channels;
-    display("na-flow", spikeFlow(sodium, spike.settings.block === "na"));
-    display("k-flow", spikeFlow(potassium, false));
+    display("na-flow", (spike.settings.block === "na" ? "" : sodium.count + " von 3 Symbolen offen · ") +
+      spikeFlow(sodium, spike.settings.block === "na"));
+    display("k-flow", potassium.count + " von 3 Symbolen offen · " + spikeFlow(potassium, false));
     display("spike-phase-title", phase);
     display("spike-phase-text", spikePhaseText[phase]);
 

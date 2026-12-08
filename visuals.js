@@ -184,6 +184,7 @@ const NeuralVisuals = (() => {
     const halfGap = 2.4 + open * 13.8;
     ctx.save();
     ctx.translate(x, y);
+    ctx.scale(options.widthScale ?? 1, 1);
     ctx.globalAlpha = .9;
     ctx.fillStyle = "#112c32";
     ctx.fillRect(-32, -40, 64, 80);
@@ -235,14 +236,16 @@ const NeuralVisuals = (() => {
       }
     }
 
-    ctx.font = "600 12px Segoe UI, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const textWidth = ctx.measureText(name).width + 16;
-    ctx.fillStyle = "#102c30";
-    ctx.fillRect(-textWidth / 2, -72, textWidth, 20);
-    ctx.fillStyle = tint;
-    ctx.fillText(name, 0, -62);
+    if (name) {
+      ctx.font = "600 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const textWidth = ctx.measureText(name).width + 16;
+      ctx.fillStyle = "#102c30";
+      ctx.fillRect(-textWidth / 2, -72, textWidth, 20);
+      ctx.fillStyle = tint;
+      ctx.fillText(name, 0, -62);
+    }
     ctx.restore();
   }
 
@@ -280,10 +283,30 @@ const NeuralVisuals = (() => {
       channel(ctx, width * .69, middle, "K⁺-Leckkanal", "potassium", 1, sample.potassium, { clock, fluxScale: scale });
     } else {
       const { sodium, potassium } = sample.channels;
-      channel(ctx, width * .32, middle, block === "na" ? "Na⁺-Kanal blockiert" : "Na⁺-Kanal", "sodium",
-        sodium.opening, sodium.current, { clock, fluxScale: scale, gated: true });
-      channel(ctx, width * .69, middle, block === "k" ? "K⁺-Kanal teilblockiert" : "K⁺-Kanal", "potassium",
-        potassium.opening, potassium.current, { clock, fluxScale: scale, gated: true });
+      const gap = Math.min(87, width * .135);
+      const widthScale = Math.min(1, (gap - 5) / 64);
+      const groups = [
+        ["sodium", sodium, width * .31, block === "na" ? "Na⁺-Kanäle blockiert" : "Na⁺-Kanäle"],
+        ["potassium", potassium, width * .75, block === "k" ? "K⁺-Kanäle teilblockiert" : "K⁺-Kanäle"],
+      ];
+      for (const [species, state, center, label] of groups) {
+        for (let i = 0; i < 3; i++) {
+          const open = i < state.count;
+          channel(ctx, center + (i - 1) * gap, middle, "", species,
+            open ? .72 : 0, open ? state.current / state.count : 0,
+            { clock: clock + i * .29, fluxScale: scale / 3, gated: true, widthScale });
+        }
+        ctx.save();
+        ctx.font = "600 12px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const labelWidth = ctx.measureText(label).width + 16;
+        ctx.fillStyle = "#102c30";
+        ctx.fillRect(center - labelWidth / 2, middle - 72, labelWidth, 20);
+        ctx.fillStyle = palette[species];
+        ctx.fillText(label, center, middle - 62);
+        ctx.restore();
+      }
     }
   }
 
